@@ -19,7 +19,7 @@ export default async function SettingsPage() {
             <li key={s.key}>
               <ActionForm action={settingAction} hideSuccess resetOnSuccess={false} className="flex flex-wrap items-end gap-2">
                 <input type="hidden" name="key" value={s.key} />
-                <Field name="value" label={t(`set.${s.key}`)} defaultValue={s.value} wrapperClassName="min-w-56 flex-1" hint={s.key === 'holidays' ? t('set.holidaysHint') : s.key === 'commission_invoice_gst_percent' ? t('p.commission.gstNote') : undefined} />
+                <Field name="value" label={t(`set.${s.key}`)} defaultValue={s.value} wrapperClassName="min-w-56 flex-1" hint={s.key === 'holidays' ? t('set.holidaysHint') : s.key === 'commission_invoice_gst_percent' ? t('p.commission.gstNote') : s.key === 'gst_registration_state' ? t('set.gstStateHint') : undefined} />
                 <SubmitButton size="sm" variant="secondary">{t('common.save')}</SubmitButton>
               </ActionForm>
             </li>

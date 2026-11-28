@@ -210,6 +210,7 @@ export async function saveSetting(ctx: Ctx, key: string, value: string): Promise
   if (!(key in SETTING_DEFAULTS)) throw new AppError('VALIDATION');
   const range = NUMERIC_SETTINGS[key as SettingKey];
   if (range && !(Number.isFinite(Number(value)) && Number(value) >= range[0] && Number(value) <= range[1])) throw new AppError('VALIDATION', undefined, { value: 'INVALID' });
+  if (key === 'gst_registration_state' && !/^[A-Za-z &.-]{0,60}$/.test(value.trim())) throw new AppError('VALIDATION', undefined, { value: 'INVALID' });
   if (key === 'holidays' && value && !value.split(',').every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.trim()))) throw new AppError('VALIDATION', undefined, { value: 'INVALID_DATE' });
   await withCtx(ctx, async (tx) => {
     await tx.exec(

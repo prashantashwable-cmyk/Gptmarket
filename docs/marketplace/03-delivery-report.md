@@ -135,12 +135,21 @@ Tests: 117 / 117.
 - Screens: `/admin/marketplace/rfqs` (create, compare with the lowest quote marked, award / close) and `/partner/rfqs` (supplier-only nav item), in English, Hindi and Marathi. The demo seed has one open RFQ (one supplier quoted, the demo supplier login still to answer).
 - Tests: 5 integration tests (eligibility, due dates, supplier isolation, self-award blocked, award / close flow). Total 122 / 122. Browser flow (supplier quotes → owner awards → supplier sees "Awarded") checked with screenshots.
 
+## 3e. Release 6 — accounting / GST exports (brief sections 12, 14)
+
+- Screen `/admin/marketplace/accounting` and route `GET /api/market/exports?kind=&from=&to=` (session required, never cached). Four CSV ledgers for the chartered accountant: **sales invoices** (taxable value, GST rate, CGST / SGST / IGST, place of supply from the project zone, cancelled invoices included), **receipts and refunds** (verified payments; refunds negative), **supplier payments** (with supplier GSTIN) and **paid partner payouts** (with partner GSTIN).
+- Permissions: sales and receipts need `payment.reconcile`; supplier and partner ledgers need `payout.approve` (owner). Range at most one year. Every download is written to the audit log.
+- GST split is never guessed: new setting **AIEC GST registration state** (empty by default). Until it is set, the CGST / SGST / IGST columns stay empty and the screen says so. Same state → CGST + SGST (odd paisa to SGST, heads always add up); other state → IGST.
+- CSV is UTF-8 with BOM (Hindi / Marathi names open correctly in spreadsheets), headers in the reader's language, and text cells starting with `= + - @` are neutralised against formula injection (`src/lib/csv.ts`).
+- Customer GSTINs are not collected, so all sales invoices are B2C; stated on the screen.
+- Tests: 2 unit + 4 integration (128 total). Browser download of all four ledgers checked; anonymous request refused (added to `npm run probe`).
+
 ## 4. Remaining limitations (honest list)
-1. **AIEC Contract chain**, supplier purchase orders and supplier RFQs are built (above). Not built: an automatic revenue/GST ledger export to accounting.
+1. **AIEC Contract chain**, supplier purchase orders, supplier RFQs and CSV accounting exports are built (above). Not built: direct push to accounting software (Tally / Zoho) and customer GSTIN capture for B2B invoices.
 2. **Razorpay** checkout (payment links / orders API) needs merchant keys; only the signed webhook is implemented.
 3. **Supplier RFQs** are manual: AIEC picks the suppliers to invite; there is no automatic reminder before the due date.
 4. **Licensed partner bidding for AIEC-contract projects** (brief section 9) uses the existing invitation/quotation flow only.
-5. **Automation retry worker:** events are recorded with status, attempts and idempotency. A background retry of `FAILED` events is not implemented; failures appear in the exception queue.
+5. **Automation retry worker:** events are recorded with status, attempts and idempotency. Today every automated step runs inside its own database transaction and there is no outbound integration yet, so nothing can fail asynchronously; a retry worker is deliberately deferred until the first real outbound integration (SMS / WhatsApp / payment links) exists, to avoid a dummy component.
 6. **PDF is English-only.** The standard PDF fonts cannot draw ₹ or Devanagari, so it uses "Rs.". The on-screen quotation is trilingual. A Devanagari PDF needs an embedded Unicode font and a text-shaping engine.
 7. **Rate limiting** exists for OTP only (unchanged from baseline).
 8. **Engineering defaults are a draft.** `DEFAULT_COMPAT_PARAMS` (68 kg/person, clearances, pit/overhead bands, 900 mm accessible door, 3.7 kW three-phase threshold) must be confirmed by AIEC's authorised engineer before activation.

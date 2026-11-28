@@ -83,6 +83,7 @@ Each alert is raised once per record (and once per threshold for expiries), trac
 | Route | Purpose |
 | --- | --- |
 | `GET /api/market/quotations/{id}/pdf[?version=n]` | PDF of a package quotation version for its customer or AIEC staff (generated from the immutable snapshot; English) |
+| `GET /api/market/exports?kind=SALES_INVOICES\|RECEIPTS\|SUPPLIER_PAYMENTS\|PARTNER_PAYOUTS&from=YYYY-MM-DD&to=YYYY-MM-DD` | Accounting CSV (UTF-8 with BOM, headers in the session language). Sales / receipts need `payment.reconcile`; supplier / partner ledgers need `payout.approve`. Range at most one year; audited |
 
 Marketplace writes are server actions in `src/app/actions/market.ts`, calling the services listed in
 `docs/marketplace/03-delivery-report.md`. `POST /api/jobs/housekeeping` now also expires package

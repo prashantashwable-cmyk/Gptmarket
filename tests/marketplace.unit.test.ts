@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_COMPAT_PARAMS, compatParamsSchema, evaluateCompatibility, type LiftSpec, type SelectedComponent } from '@/lib/compatibility';
 import { calculatePrice, priceChangePercent, pricingParamsSchema, quantityFor, type PricingParams } from '@/lib/pricing';
 import { toPaise } from '@/lib/commission';
+import { csvCell, toCsv } from '@/lib/csv';
+import { gstHeads } from '@/lib/gst';
 
 const RULES: PricingParams = {
   installationBase: '40000', installationPerStop: '5000', transportDefault: '12000', transportByZone: { CHAKAN: '18000' },
@@ -178,5 +180,24 @@ describe('supplier performance score', () => {
     // no deliveries yet: ack 100 (w30) and price 100 (w20) only
     const early = supplierScore({ acknowledged: 2, acknowledgedOnTime: 2, delivered: 0, deliveredOnTime: 0, pricesReviewed: 2, pricesRejected: 0 });
     expect(early).toMatchObject({ score: 100, onTimeRate: null });
+  });
+});
+
+describe('accounting CSV and GST heads', () => {
+  it('quotes CSV cells and neutralises spreadsheet formulas in text but not in numbers', () => {
+    expect(csvCell('a,b')).toBe('"a,b"');
+    expect(csvCell('say "hi"')).toBe('"say ""hi"""');
+    expect(csvCell('=SUM(A1)')).toBe("'=SUM(A1)");
+    expect(csvCell('@cmd')).toBe("'@cmd");
+    expect(csvCell('-5000.00')).toBe('-5000.00');
+    expect(csvCell('+91 98')).toBe("'+91 98");
+    expect(csvCell(null)).toBe('');
+    expect(toCsv(['A', 'B'], [[1, 'x']])).toBe('﻿A,B\r\n1,x\r\n');
+  });
+  it('splits GST into CGST + SGST within the state, IGST outside it, and never guesses', () => {
+    expect(gstHeads('18.01', 'Maharashtra', 'maharashtra ')).toEqual({ cgst: '9.00', sgst: '9.01', igst: '0.00' });
+    expect(gstHeads('18.00', 'Maharashtra', 'Karnataka')).toEqual({ cgst: '0.00', sgst: '0.00', igst: '18.00' });
+    expect(gstHeads('18.00', '', 'Maharashtra')).toBeNull();
+    expect(gstHeads('18.00', 'Maharashtra', '')).toBeNull();
   });
 });

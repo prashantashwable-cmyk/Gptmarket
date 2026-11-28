@@ -58,3 +58,8 @@ re-price, create a new version; old versions stay on record.
 3. Compare the answers (the lowest price is marked). **Award** one with a short reason, or **Close without award**. Every invited supplier is told the result.
 4. Awarding does not change any price in the catalogue. Ask the winning supplier to submit the price in their catalogue so you can approve it as usual.
 
+## Accounting exports for your CA
+1. First, in **Settings**, enter **AIEC GST registration state** exactly as on your GST certificate (for example Maharashtra). Without it, the export does not split GST into CGST + SGST or IGST.
+2. Open **Lift marketplace → Accounting exports**, choose the dates and download the ledger you need: sales invoices, receipts and refunds, supplier payments or partner payouts (the last two are owner-only).
+3. Send the files to your chartered accountant. Every download is recorded in the audit log. Customer GSTINs are not collected yet, so B2B invoices need the buyer's GSTIN added by your accountant.
+

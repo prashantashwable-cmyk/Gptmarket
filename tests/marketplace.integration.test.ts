@@ -13,6 +13,9 @@ import { createLead } from '@/server/services/leads';
 import { actOnPayout, createAiecOrder, getAiecFinance, getMyAiecBilling, handleRazorpayWebhook, issueCustomerInvoice, recordCustomerPayment, refundCustomerPayment, verifyCustomerPayment } from '@/server/services/aiec-contract';
 import { submitCollection } from '@/server/services/money';
 import { generatePurchaseOrders, getOrderPurchaseOrders, getSupplierOrders, recordSupplierPayment, staffPoAction, supplierPoAction } from '@/server/services/supplier-orders';
+import { buildAccountingExport, getExportSetup } from '@/server/services/accounting-export';
+import { saveSetting } from '@/server/services/admin';
+import { createT } from '@/i18n';
 import { createRfq, decideRfq, listMyRfqs, listRfqsAdmin, respondRfq } from '@/server/services/supplier-rfq';
 import { confirmOrder, getOrder, respondOrder } from '@/server/services/orders';
 import { addTeamMember } from '@/server/services/partners';
@@ -575,5 +578,64 @@ describe('supplier requests for quotation (RFQ)', () => {
     await decideRfq(s.admin, { id, action: 'CLOSE', note: 'No quotes received' });
     const [r] = await sql<{ status: string }>('select status from supplier_rfqs where id = $1', [id]);
     expect(r.status).toBe('CLOSED');
+  });
+});
+
+describe('accounting / GST exports', () => {
+  const t = createT('en');
+  const today = isoDateIST();
+  const from = isoDateIST(new Date(Date.now() - 60 * 86400000));
+  const lines = (csv: string) => csv.replace(/^﻿/, '').trim().split('\r\n');
+
+  it('limits ledgers by permission, validates the range and audits every export', async () => {
+    expect((await getExportSetup(s.ops)).kinds).toEqual(['SALES_INVOICES', 'RECEIPTS']);
+    expect((await getExportSetup(s.admin)).kinds.length).toBe(4);
+    expect(await code(getExportSetup(s.sales))).toBe('FORBIDDEN');
+    expect(await code(buildAccountingExport(s.ops, { kind: 'PARTNER_PAYOUTS', from, to: today }, t))).toBe('FORBIDDEN');
+    expect(await code(buildAccountingExport(suppliers[0], { kind: 'SUPPLIER_PAYMENTS', from, to: today }, t))).toBe('FORBIDDEN');
+    expect(await code(buildAccountingExport(s.admin, { kind: 'RECEIPTS', from: today, to: '2020-01-01' }, t))).toBe('VALIDATION');
+    expect(await code(buildAccountingExport(s.admin, { kind: 'RECEIPTS', from: '2020-01-01', to: today }, t))).toBe('EXPORT_RANGE_TOO_LONG');
+    const count = async () => (await sql<{ n: number }>(`select count(*)::int as n from audit_logs where action = 'accounting.export'`))[0].n;
+    const before = await count();
+    await buildAccountingExport(s.ops, { kind: 'SALES_INVOICES', from, to: today }, t);
+    expect(await count()).toBe(before + 1);
+  });
+
+  it('exports sales invoices whose GST heads add up, split only once the registration state is set', async () => {
+    let out = await buildAccountingExport(s.ops, { kind: 'SALES_INVOICES', from, to: today }, t);
+    expect(out.csv.startsWith('﻿')).toBe(true);
+    const header = lines(out.csv)[0].split(',');
+    expect(header.slice(0, 3)).toEqual(['Invoice no.', 'Invoice date', 'Status']);
+    expect(out.rows).toBeGreaterThanOrEqual(2);
+    const col = (name: string) => header.indexOf(name);
+    const first = lines(out.csv)[1].split(',');
+    expect(first[col('CGST')]).toBe(''); // not configured: no guessed split
+    expect(first[col('Place of supply')]).toBe('Maharashtra');
+    await saveSetting(s.admin, 'gst_registration_state', 'Maharashtra');
+    out = await buildAccountingExport(s.ops, { kind: 'SALES_INVOICES', from, to: today }, t);
+    const paise = (v: string) => Math.round(Number(v) * 100);
+    for (const line of lines(out.csv).slice(1)) {
+      const c = line.split(',');
+      expect(paise(c[col('CGST')]) + paise(c[col('SGST')]) + paise(c[col('IGST')])).toBe(paise(c[col('GST total')]));
+      expect(paise(c[col('Taxable value')]) + paise(c[col('GST total')])).toBe(paise(c[col('Invoice total')]));
+      expect(c[col('IGST')]).toBe('0.00');
+    }
+    expect(await code(saveSetting(s.admin, 'gst_registration_state', '=HYPERLINK(1)'))).toBe('VALIDATION');
+  });
+
+  it('exports receipts with refunds as negative amounts, supplier payments and paid partner payouts', async () => {
+    const receipts = lines((await buildAccountingExport(s.ops, { kind: 'RECEIPTS', from, to: today }, t)).csv);
+    expect(receipts.some((l) => l.includes(',Refund,') && l.includes('RFND-1') && l.includes(',-5000.00,'))).toBe(true);
+    expect(receipts.some((l) => l.includes(',Payment,'))).toBe(true);
+    const sup = lines((await buildAccountingExport(s.admin, { kind: 'SUPPLIER_PAYMENTS', from, to: today }, t)).csv);
+    expect(sup.some((l) => l.includes('NEFT-SUP-1') && l.endsWith(',1000.00'))).toBe(true);
+    const paid = await sql<{ n: number }>(`select count(*)::int as n from partner_payouts where status = 'PAID' and paid_on between $1 and $2`, [from, today]);
+    const payouts = await buildAccountingExport(s.admin, { kind: 'PARTNER_PAYOUTS', from, to: today }, t);
+    expect(payouts.rows).toBe(paid[0].n);
+  });
+
+  it('writes headers in the reader language', async () => {
+    const out = await buildAccountingExport(s.ops, { kind: 'RECEIPTS', from, to: today }, createT('mr'));
+    expect(lines(out.csv)[0].startsWith('तारीख,नोंद,')).toBe(true);
   });
 });

@@ -158,7 +158,7 @@ export const app = {
     sla_partner_response_days: 'Partner accept / reject target (working days)', sla_survey_schedule_days: 'Survey scheduling target (working days)',
     sla_quotation_days: 'Quotation submission target (working days)', sla_complaint_ack_days: 'Complaint acknowledgement target (working days)',
     commission_invoice_gst_percent: 'GST on commission invoices (%)', commission_invoice_due_days: 'Commission invoice due in (days)', expiry_alert_days: 'Licence / insurance expiry alert (days before)',
-    holidays: 'Holidays', monthly_fixed_cost: 'Monthly fixed operating cost (₹)', holidaysHint: 'Comma-separated dates, YYYY-MM-DD',
+    gst_registration_state: 'AIEC GST registration state', gstStateHint: 'As on your GST certificate, for example Maharashtra. Used only to split GST into CGST + SGST or IGST in accounting exports.', holidays: 'Holidays', monthly_fixed_cost: 'Monthly fixed operating cost (₹)', holidaysHint: 'Comma-separated dates, YYYY-MM-DD',
   },
   n: {
     AMC_VISIT_DUE: 'A maintenance visit is due for {name} under the AMC contract.',

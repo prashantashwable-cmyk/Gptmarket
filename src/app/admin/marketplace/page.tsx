@@ -13,9 +13,10 @@ export default async function MarketplaceOverview() {
     { href: '/admin/marketplace/quotations', label: t('mk.adm.quotations'), perm: 'market.view' },
     { href: '/admin/marketplace/catalogue', label: t('mk.adm.catalogue'), perm: 'catalogue.approve' },
     { href: '/admin/marketplace/rfqs', label: t('mk.rfq.openLink'), perm: 'catalogue.approve' },
+    { href: '/admin/marketplace/accounting', label: t('mk.acct.openLink'), perm: 'payment.reconcile' },
     { href: '/admin/marketplace/packages', label: t('mk.adm.packages'), perm: 'package.manage' },
     { href: '/admin/marketplace/rules', label: t('mk.adm.rules'), perm: 'pricing.manage' },
-  ].filter((l) => ctx.permissions.has(l.perm) || (l.perm === 'pricing.manage' && (ctx.permissions.has('pricing.approve') || ctx.permissions.has('engineering.approve'))));
+  ].filter((l) => ctx.permissions.has(l.perm) || (l.perm === 'payment.reconcile' && ctx.permissions.has('payout.approve')) || (l.perm === 'pricing.manage' && (ctx.permissions.has('pricing.approve') || ctx.permissions.has('engineering.approve'))));
   return (
     <>
       <PageHeader title={t('nav.marketplace')} subtitle={t('mk.adm.subtitle')}

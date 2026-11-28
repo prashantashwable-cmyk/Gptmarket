@@ -41,7 +41,7 @@ for (const path of ['/admin', '/admin/leads', '/partner', '/partner/commissions'
 }
 
 // API without a session
-for (const [method, path] of [['GET', '/api/leads'], ['GET', '/api/commissions'], ['POST', '/api/orders'], ['GET', '/api/files/00000000-0000-4000-8000-000000000000']]) {
+for (const [method, path] of [['GET', '/api/leads'], ['GET', '/api/commissions'], ['POST', '/api/orders'], ['GET', '/api/files/00000000-0000-4000-8000-000000000000'], ['GET', '/api/market/exports?kind=RECEIPTS&from=2026-01-01&to=2026-01-31']]) {
   const res = await get(path, { method, headers: { 'content-type': 'application/json' }, body: method === 'POST' ? '{}' : undefined });
   check(`anonymous ${method} ${path} is refused`, res.status === 401, String(res.status));
 }

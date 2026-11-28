@@ -158,7 +158,7 @@ export const app = {
     sla_partner_response_days: 'पार्टनर की स्वीकृति / अस्वीकृति का लक्ष्य (कार्य-दिवस)', sla_survey_schedule_days: 'सर्वे निर्धारण का लक्ष्य (कार्य-दिवस)',
     sla_quotation_days: 'कोटेशन जमा करने का लक्ष्य (कार्य-दिवस)', sla_complaint_ack_days: 'शिकायत स्वीकृति का लक्ष्य (कार्य-दिवस)',
     commission_invoice_gst_percent: 'कमीशन इनवॉइस पर GST (%)', commission_invoice_due_days: 'कमीशन इनवॉइस की देय अवधि (दिन)', expiry_alert_days: 'लाइसेंस / बीमा समाप्ति चेतावनी (कितने दिन पहले)',
-    holidays: 'छुट्टियाँ', monthly_fixed_cost: 'मासिक स्थिर संचालन लागत (₹)', holidaysHint: 'अल्पविराम से अलग की गई तिथियाँ, YYYY-MM-DD',
+    gst_registration_state: 'AIEC का GST पंजीकरण राज्य', gstStateHint: 'आपके GST प्रमाणपत्र के अनुसार, अंग्रेज़ी में, जैसे Maharashtra। केवल लेखा निर्यात में GST को CGST + SGST या IGST में बाँटने के लिए।', holidays: 'छुट्टियाँ', monthly_fixed_cost: 'मासिक स्थिर संचालन लागत (₹)', holidaysHint: 'अल्पविराम से अलग की गई तिथियाँ, YYYY-MM-DD',
   },
   n: {
     AMC_VISIT_DUE: 'AMC अनुबंध के तहत {name} के लिए रखरखाव दौरा देय है।',

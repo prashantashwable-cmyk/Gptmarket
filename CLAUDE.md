@@ -72,7 +72,9 @@ Supplier performance score: `src/lib/supplier-score.ts` (advisory; 48 h acknowle
 supplier and in admin. Exception queue also escalates late supplier deliveries and overdue AIEC invoices.
 Supplier RFQs: migration `0010_supplier_rfq.sql`, service `supplier-rfq.ts` (staff create / award / close, supplier quotes only its own invite; trigger blocks
 self-award; an award never changes catalogue prices), screens `/admin/marketplace/rfqs`, `/partner/rfqs`. Tests now 122.
-Next: Razorpay checkout (after merchant onboarding), automation retry worker, accounting / GST export.
+Accounting exports: `/admin/marketplace/accounting`, `GET /api/market/exports`, service `accounting-export.ts`, `src/lib/csv.ts` (formula-injection safe),
+`src/lib/gst.ts` (split only when setting `gst_registration_state` is set). Tests now 128.
+Next: Razorpay checkout (after merchant onboarding); automation retry worker only once a real outbound integration exists.
 
 Open items (need the owner, not code): see README "Before going live" and `docs/compliance-register.md`.
 Not built: real SMS / WhatsApp / lender / payment / e-sign / maps integrations, PostGIS, native mobile apps, object storage.

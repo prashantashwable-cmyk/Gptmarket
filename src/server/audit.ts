@@ -56,6 +56,7 @@ export const SETTING_DEFAULTS = {
   expiry_alert_days: '30',
   holidays: '',
   monthly_fixed_cost: '60000',
+  gst_registration_state: '',
 } as const;
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
 
