@@ -51,3 +51,10 @@ re-price, create a new version; old versions stay on record.
 4. A **different** finance person verifies each payment against the bank statement. One person cannot record and verify the same payment.
 5. When the partner completes a milestone and there are no serious QC defects, **you** approve the partner payout, then mark it paid with the bank reference.
 6. Online payments (Razorpay) start working once your merchant account is set up and the webhook secret is configured; until then the gateway is switched off.
+
+## Asking suppliers for quotes (RFQ)
+1. Open **Lift marketplace → Quotation requests**. Choose the component category, describe what you need, the quantity and the last date for quotes, and tick the approved suppliers to invite.
+2. Each supplier sees only its own invitation and answers with a unit price, delivery time and validity, or declines. Suppliers never see each other's prices.
+3. Compare the answers (the lowest price is marked). **Award** one with a short reason, or **Close without award**. Every invited supplier is told the result.
+4. Awarding does not change any price in the catalogue. Ask the winning supplier to submit the price in their catalogue so you can approve it as usual.
+

@@ -1,6 +1,6 @@
 // AIEC Lift Marketplace – English (type source for hi / mr).
 export const market = {
-  nav: { liftShop: 'Lift shop', marketplace: 'Lift marketplace', supplierOrders: "Purchase orders", supplierCatalogue: 'Marketplace catalogue' },
+  nav: { liftShop: 'Lift shop', marketplace: 'Lift marketplace', rfqs: "Quotation requests", supplierOrders: "Purchase orders", supplierCatalogue: 'Marketplace catalogue' },
   role: { ENGINEER: 'Authorised lift engineer' },
   e: {
     compatLevel: { GREEN: 'Compatible', YELLOW: 'Engineer approval needed', RED: 'Incompatible' },
@@ -56,6 +56,8 @@ export const market = {
       PAID: "Paid",
       HELD: "On hold",
     },
+    rfqStatus: {"OPEN": "Open", "AWARDED": "Awarded", "CLOSED": "Closed"},
+    rfqInviteStatus: {"INVITED": "Invited", "QUOTED": "Quoted", "DECLINED": "Declined", "AWARDED": "Awarded", "NOT_AWARDED": "Not awarded"},
     supplierPoStatus: {
       ISSUED: "Issued",
       ACKNOWLEDGED: "Acknowledged",
@@ -66,6 +68,9 @@ export const market = {
     buildingAge: { NEW: 'New building', EXISTING: 'Existing building' },
   },
   err: {
+    SUPPLIER_NOT_ELIGIBLE: "Only active, AIEC-approved suppliers can be invited.",
+    RFQ_CLOSED: "The due date for this request has passed.",
+    RFQ_NOT_QUOTED: "Only a supplier that has submitted a quote can be awarded.",
     COLLECTION_NOT_APPLICABLE: "Under the AIEC Contract the customer pays AIEC directly; partners do not record customer collections.",
     GATEWAY_NOT_CONFIGURED: "The payment gateway is not configured yet.",
     INVOICE_EXISTS: "An invoice already exists for this milestone.",
@@ -112,6 +117,8 @@ export const market = {
     TOO_MANY_CONFIGURATIONS: 'You can keep up to 10 configurations per project. Archive one to start another.',
   },
   n: {
+    SUPPLIER_RFQ_INVITED: "AIEC requests your quotation {number}. Please quote before the due date.",
+    SUPPLIER_RFQ_DECIDED: "Quotation request {number}: {status}.",
     AIEC_ORDER_INVITED: "AIEC invites you to execute order {number} under the AIEC Contract. Please accept or decline.",
     AIEC_INVOICE_ISSUED: "AIEC issued invoice {number} for your lift project.",
     AIEC_PAYMENT_TO_VERIFY: "A payment against invoice {number} needs verification.",
@@ -141,6 +148,7 @@ export const market = {
     partnerPayout: "Partner payout value agreed",
   },
   mk: {
+    rfq: {"title": "Supplier quotation requests", "adminSubtitle": "Ask approved suppliers to quote, compare the answers and award one.", "supplierSubtitle": "Requests for quotation from AIEC. Only you and AIEC see your quote.", "new": "New request for quotation", "category": "Component category", "rfqTitle": "Title", "requirements": "Requirements and specifications", "quantity": "Quantity", "dueDate": "Quotes due by", "suppliers": "Invite suppliers", "create": "Send request", "created": "Request sent to the selected suppliers.", "noSuppliers": "No approved suppliers yet. Approve suppliers in the catalogue first.", "none": "No quotation requests yet.", "noneSupplier": "Requests for quotation from AIEC will appear here.", "counts": "{invited} invited · {quoted} quoted", "unitPrice": "Unit price (₹, excl. GST)", "deliveryDays": "Delivery time (days)", "validUntil": "Quote valid until", "note": "Note (optional)", "submitQuote": "Submit quote", "decline": "Decline", "responded": "Response saved.", "award": "Award", "close": "Close without award", "decisionNote": "Reason for the decision", "decided": "Decision recorded.", "awardNote": "An award is a sourcing decision only. The supplier still submits the price in the catalogue for AIEC approval.", "qty": "Qty {n}", "due": "Due {date}", "days": "{n} days", "validTill": "valid till {date}", "yourQuote": "Your quote", "noQuotes": "No quotes yet.", "lowest": "Lowest", "supplier": "Supplier", "openLink": "Quotation requests"},
     po: {
       score: "Performance score", scoreHint: "Advisory, from AIEC records: response within 48 hours, on-time delivery and accepted prices.", noScore: "Not enough history yet", scoreParts: "{ack} acknowledged in 48 h · {onTime} on time · {price} prices accepted", na: "—",
       title: "Supplier purchase orders",

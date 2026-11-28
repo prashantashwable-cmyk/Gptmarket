@@ -4,7 +4,7 @@ import type { market as en } from '../en/market';
 type Deep<T> = { [K in keyof T]: T[K] extends string ? string : Deep<T[K]> };
 
 export const market: Deep<typeof en> = {
-  nav: { liftShop: 'लिफ्ट शॉप', marketplace: 'लिफ्ट मार्केटप्लेस', supplierOrders: "खरेदी आदेश", supplierCatalogue: 'मार्केटप्लेस कॅटलॉग' },
+  nav: { liftShop: 'लिफ्ट शॉप', marketplace: 'लिफ्ट मार्केटप्लेस', rfqs: "कोटेशन विनंत्या", supplierOrders: "खरेदी आदेश", supplierCatalogue: 'मार्केटप्लेस कॅटलॉग' },
   role: { ENGINEER: 'अधिकृत लिफ्ट अभियंता' },
   e: {
     compatLevel: { GREEN: 'सुसंगत', YELLOW: 'अभियंत्याची मंजुरी आवश्यक', RED: 'विसंगत' },
@@ -60,6 +60,8 @@ export const market: Deep<typeof en> = {
       PAID: "दिले",
       HELD: "थांबवले",
     },
+    rfqStatus: {"OPEN": "खुली", "AWARDED": "दिली", "CLOSED": "बंद"},
+    rfqInviteStatus: {"INVITED": "आमंत्रित", "QUOTED": "कोटेशन दिले", "DECLINED": "नाकारले", "AWARDED": "दिली", "NOT_AWARDED": "दिली नाही"},
     supplierPoStatus: {
       ISSUED: "जारी",
       ACKNOWLEDGED: "स्वीकारले",
@@ -70,6 +72,9 @@ export const market: Deep<typeof en> = {
     buildingAge: { NEW: 'नवीन इमारत', EXISTING: 'सध्याची इमारत' },
   },
   err: {
+    SUPPLIER_NOT_ELIGIBLE: "फक्त सक्रिय, AIEC मंजूर पुरवठादारांनाच आमंत्रित करता येते.",
+    RFQ_CLOSED: "या विनंतीची अंतिम तारीख उलटून गेली आहे.",
+    RFQ_NOT_QUOTED: "कोटेशन दिलेल्या पुरवठादारालाच काम देता येते.",
     COLLECTION_NOT_APPLICABLE: "AIEC करारात ग्राहक थेट AIEC ला पेमेंट करतो; भागीदार ग्राहक वसुली नोंदवत नाहीत.",
     GATEWAY_NOT_CONFIGURED: "पेमेंट गेटवे अजून कॉन्फिगर केलेला नाही.",
     INVOICE_EXISTS: "या टप्प्याचे बिल आधीच आहे.",
@@ -116,6 +121,8 @@ export const market: Deep<typeof en> = {
     TOO_MANY_CONFIGURATIONS: 'प्रत्येक प्रकल्पात जास्तीत जास्त 10 कॉन्फिगरेशन ठेवता येतात. नवीन सुरू करण्यासाठी एक संग्रहित करा.',
   },
   n: {
+    SUPPLIER_RFQ_INVITED: "AIEC ने कोटेशन विनंती {number} पाठवली आहे. कृपया अंतिम तारखेपूर्वी कोटेशन द्या.",
+    SUPPLIER_RFQ_DECIDED: "कोटेशन विनंती {number}: {status}.",
     AIEC_ORDER_INVITED: "AIEC तुम्हाला AIEC करारांतर्गत ऑर्डर {number} राबवण्यासाठी आमंत्रित करते. कृपया स्वीकारा किंवा नाकारा.",
     AIEC_INVOICE_ISSUED: "AIEC ने तुमच्या लिफ्ट प्रकल्पासाठी बिल {number} जारी केले.",
     AIEC_PAYMENT_TO_VERIFY: "बिल {number} च्या पेमेंटची पडताळणी आवश्यक आहे.",
@@ -145,6 +152,7 @@ export const market: Deep<typeof en> = {
     partnerPayout: "भागीदार पेमेंट रक्कम ठरली",
   },
   mk: {
+    rfq: {"title": "पुरवठादार कोटेशन विनंत्या", "adminSubtitle": "मंजूर पुरवठादारांकडून कोटेशन मागवा, उत्तरांची तुलना करा आणि एकाला काम द्या.", "supplierSubtitle": "AIEC कडून आलेल्या कोटेशन विनंत्या. तुमचे कोटेशन फक्त तुम्ही आणि AIEC पाहू शकता.", "new": "नवी कोटेशन विनंती", "category": "घटक श्रेणी", "rfqTitle": "शीर्षक", "requirements": "आवश्यकता आणि तपशील", "quantity": "संख्या", "dueDate": "कोटेशनची अंतिम तारीख", "suppliers": "पुरवठादारांना आमंत्रित करा", "create": "विनंती पाठवा", "created": "निवडलेल्या पुरवठादारांना विनंती पाठवली.", "noSuppliers": "अजून कोणताही मंजूर पुरवठादार नाही. आधी कॅटलॉगमध्ये पुरवठादार मंजूर करा.", "none": "अजून कोणतीही कोटेशन विनंती नाही.", "noneSupplier": "AIEC च्या कोटेशन विनंत्या इथे दिसतील.", "counts": "{invited} आमंत्रित · {quoted} नी कोटेशन दिले", "unitPrice": "प्रति नग किंमत (₹, GST वगळून)", "deliveryDays": "डिलिव्हरी कालावधी (दिवस)", "validUntil": "कोटेशन वैधता तारीख", "note": "टीप (ऐच्छिक)", "submitQuote": "कोटेशन पाठवा", "decline": "नाकारा", "responded": "उत्तर जतन केले.", "award": "काम द्या", "close": "काम न देता बंद करा", "decisionNote": "निर्णयाचे कारण", "decided": "निर्णय नोंदवला.", "awardNote": "काम देणे हा फक्त खरेदीचा निर्णय आहे. पुरवठादाराला AIEC मंजुरीसाठी कॅटलॉगमध्ये किंमत पाठवावी लागेल.", "qty": "संख्या {n}", "due": "अंतिम तारीख {date}", "days": "{n} दिवस", "validTill": "{date} पर्यंत वैध", "yourQuote": "तुमचे कोटेशन", "noQuotes": "अजून कोटेशन नाही.", "lowest": "सर्वात कमी", "supplier": "पुरवठादार", "openLink": "कोटेशन विनंत्या"},
     po: {
       score: "कामगिरी गुण", scoreHint: "सल्लागार, AIEC नोंदींवरून: 48 तासांत प्रतिसाद, वेळेवर डिलिव्हरी आणि स्वीकारलेल्या किमती.", noScore: "अजून पुरेसा इतिहास नाही", scoreParts: "{ack} 48 तासांत स्वीकारले · {onTime} वेळेवर · {price} किमती स्वीकारल्या", na: "—",
       title: "पुरवठादार खरेदी आदेश",

@@ -25,6 +25,7 @@ import { createShopProject, setCartOption, startConfiguration } from '../src/ser
 import { engineeringDecision, getMarketQuotation, requestQuotation, respondQuotation } from '../src/server/services/market-quotes';
 import { createAiecOrder, issueCustomerInvoice, recordCustomerPayment, verifyCustomerPayment } from '../src/server/services/aiec-contract';
 import { generatePurchaseOrders, getSupplierOrders, supplierPoAction } from '../src/server/services/supplier-orders';
+import { createRfq, listMyRfqs, respondRfq } from '../src/server/services/supplier-rfq';
 
 export const DEMO_PDF = { name: 'demo-document.pdf', type: 'application/pdf', bytes: Buffer.from('%PDF-1.4\n% AIEC demo placeholder document\n%%EOF\n') };
 export const DEMO_PNG = {
@@ -272,6 +273,14 @@ export async function seedDemo(): Promise<void> {
   await generatePurchaseOrders(ops, aiecOrder);
   const bhimaPo = (await getSupplierOrders(market.suppliers[0])).orders[0];
   await supplierPoAction(market.suppliers[0], { id: bhimaPo.id, action: 'ACKNOWLEDGE', expectedDelivery: daysFromNow(10) });
+  // An open supplier RFQ: one supplier has quoted, the demo supplier login still has to answer.
+  const rfqId = await createRfq(admin, {
+    categoryCode: 'CAR_DOOR', title: 'Automatic centre-opening car doors (demo)', quantity: 4, dueDate: daysFromNow(7),
+    requirements: '900 mm clear opening, stainless steel 304 hairline finish, light curtain included. For upcoming Pune projects.',
+    companyIds: market.suppliers.map((c) => c.companyId!),
+  });
+  const quoted = (await listMyRfqs(market.suppliers[1])).find((v) => v.rfq_id === rfqId)!;
+  await respondRfq(market.suppliers[1], { inviteId: quoted.id, decision: 'QUOTE', unitPrice: '46500', deliveryDays: 21, validUntil: daysFromNow(30), note: 'Demo quote' });
   await withSystem((tx) => tx.exec('update leads set is_demo = true'));
 
   await saveLender(s.finance, {

@@ -127,10 +127,18 @@ Tests: 115 / 115 (3 new purchase-order integration tests, 1 new unit test).
 
 Tests: 117 / 117.
 
+## 3d. Release 5 — supplier requests for quotation (brief section 8)
+
+- Migration `0010_supplier_rfq.sql`: `supplier_rfqs` and `supplier_rfq_invites` (one row per invited supplier, unique per RFQ), RLS so a supplier reads an RFQ only when invited and reads or answers only its own invitation, and trigger `app.guard_rfq_invite()` so a supplier can never set an award status, even with a direct update.
+- Service `src/server/services/supplier-rfq.ts`: `createRfq` (`catalogue.approve`; only active, approved / preferred suppliers; due date not in the past), `respondRfq` (supplier quotes unit price, delivery days and validity, or declines; can revise until the due date), `decideRfq` (award one quoted, still-valid supplier, others become "not awarded"; or close without award; reason required), list functions. Suppliers are notified at invitation and decision.
+- An award is a sourcing decision only. It does not change catalogue prices: the supplier still submits the price through the price-approval flow.
+- Screens: `/admin/marketplace/rfqs` (create, compare with the lowest quote marked, award / close) and `/partner/rfqs` (supplier-only nav item), in English, Hindi and Marathi. The demo seed has one open RFQ (one supplier quoted, the demo supplier login still to answer).
+- Tests: 5 integration tests (eligibility, due dates, supplier isolation, self-award blocked, award / close flow). Total 122 / 122. Browser flow (supplier quotes → owner awards → supplier sees "Awarded") checked with screenshots.
+
 ## 4. Remaining limitations (honest list)
-1. **AIEC Contract chain** and supplier purchase orders are built (above). Not built: supplier RFQs (request for quotation) and an automatic revenue/GST ledger export to accounting.
+1. **AIEC Contract chain**, supplier purchase orders and supplier RFQs are built (above). Not built: an automatic revenue/GST ledger export to accounting.
 2. **Razorpay** checkout (payment links / orders API) needs merchant keys; only the signed webhook is implemented.
-3. **Supplier RFQs** (brief section 8) are not built; purchase orders, dispatch, ledger and the performance score are.
+3. **Supplier RFQs** are manual: AIEC picks the suppliers to invite; there is no automatic reminder before the due date.
 4. **Licensed partner bidding for AIEC-contract projects** (brief section 9) uses the existing invitation/quotation flow only.
 5. **Automation retry worker:** events are recorded with status, attempts and idempotency. A background retry of `FAILED` events is not implemented; failures appear in the exception queue.
 6. **PDF is English-only.** The standard PDF fonts cannot draw ₹ or Devanagari, so it uses "Rs.". The on-screen quotation is trilingual. A Devanagari PDF needs an embedded Unicode font and a text-shaping engine.

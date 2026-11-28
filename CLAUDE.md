@@ -52,7 +52,7 @@ Demo sign-in buttons on `/login` exist only when `AUTH_SANDBOX=true`.
 ## Status (update this section as work proceeds)
 Done: schema + RLS, all services, demo seed, public site, theme system and 10 design options, all admin / partner / customer
 screens, technician offline app, REST API, full en/hi/mr dictionaries, browser smoke for four roles in three languages,
-offline e2e (`npm run e2e`), security probe (`npm run probe`, takes `BASE_URL`), vitest suite (`tests/unit.test.ts`, `tests/integration.test.ts` - 57 tests, needs Postgres),
+offline e2e (`npm run e2e`), security probe (`npm run probe`, takes `BASE_URL`), vitest suite (`tests/unit.test.ts`, `tests/integration.test.ts` - 57 tests, needs Postgres; marketplace suites in `tests/marketplace.*.test.ts`),
 lint clean, README, `docs/` and CI workflow, scheduled reminders (`src/server/services/reminders.ts`, run by `/api/jobs/housekeeping`).
 
 Before every push run: `npx tsc --noEmit && npm run lint && npx tsx scripts/i18n-scan.ts && npm test && npx next build`.
@@ -70,7 +70,9 @@ AIEC delivery, owner-only supplier payments, supplier ledger at `/partner/suppli
 INSERT ... ON CONFLICT, so never insert into automation_events directly from a tenant transaction).
 Supplier performance score: `src/lib/supplier-score.ts` (advisory; 48 h acknowledgement, on-time delivery, accepted prices; needs 3+ events), shown to the
 supplier and in admin. Exception queue also escalates late supplier deliveries and overdue AIEC invoices.
-Next: Razorpay checkout (after merchant onboarding), supplier RFQs, automation retry worker.
+Supplier RFQs: migration `0010_supplier_rfq.sql`, service `supplier-rfq.ts` (staff create / award / close, supplier quotes only its own invite; trigger blocks
+self-award; an award never changes catalogue prices), screens `/admin/marketplace/rfqs`, `/partner/rfqs`. Tests now 122.
+Next: Razorpay checkout (after merchant onboarding), automation retry worker, accounting / GST export.
 
 Open items (need the owner, not code): see README "Before going live" and `docs/compliance-register.md`.
 Not built: real SMS / WhatsApp / lender / payment / e-sign / maps integrations, PostGIS, native mobile apps, object storage.

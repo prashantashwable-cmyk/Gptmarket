@@ -54,7 +54,7 @@ Customer ─▶ Lift project (= existing lead: consent, SLA, duplicate check, su
 | 6 | Customisation and smart cart | Done |
 | 7 | Pricing and compatibility engines | Done, unit-tested |
 | 8 | Quotation system (versions, approvals, PDF) | Done |
-| 9 | Supplier portal (products, prices, stock, approval) | Core done; RFQs, dispatch and supplier ledger pending |
+| 9 | Supplier portal (products, prices, stock, approval) | Done: products, prices, approval, RFQs, purchase orders, dispatch, supplier ledger, performance score |
 | 10 | Licensed partner portal | Existing portal reused; AIEC Contract partner engagement, order scope and payouts done |
 | 11 | Admin dashboard | Marketplace approvals and exception queue done; full KPI set pending |
 | 12 | Payments and commission | Marketplace commission kept; AIEC invoices, maker-checker payments, refunds and partner payouts done; Razorpay webhook done, checkout awaits merchant keys |

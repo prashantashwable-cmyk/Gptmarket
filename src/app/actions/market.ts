@@ -12,6 +12,7 @@ import * as packages from '@/server/services/packages';
 import * as rules from '@/server/services/rules';
 import * as shop from '@/server/services/shop';
 import * as supplierOrders from '@/server/services/supplier-orders';
+import * as rfq from '@/server/services/supplier-rfq';
 
 type R = Promise<ActionResult>;
 const idOnly = z.object({ id: zUuid });
@@ -181,4 +182,14 @@ export async function staffPoAction(_p: ActionResult, fd: FormData): R {
 }
 export async function supplierPaymentAction(_p: ActionResult, fd: FormData): R {
   return runAction(supplierOrders.supplierPaymentSchema, fd, (i, ctx) => supplierOrders.recordSupplierPayment(ctx, i));
+}
+
+export async function createRfqAction(_p: ActionResult, fd: FormData): R {
+  return runAction(rfq.rfqSchema, fd, async (i, ctx) => { await rfq.createRfq(ctx, i); return { message: 'mk.rfq.created' }; });
+}
+export async function respondRfqAction(_p: ActionResult, fd: FormData): R {
+  return runAction(rfq.rfqQuoteSchema, fd, async (i, ctx) => { await rfq.respondRfq(ctx, i); return { message: 'mk.rfq.responded' }; });
+}
+export async function decideRfqAction(_p: ActionResult, fd: FormData): R {
+  return runAction(rfq.rfqDecisionSchema, fd, async (i, ctx) => { await rfq.decideRfq(ctx, i); return { message: 'mk.rfq.decided' }; });
 }

@@ -13,6 +13,7 @@ import { createLead } from '@/server/services/leads';
 import { actOnPayout, createAiecOrder, getAiecFinance, getMyAiecBilling, handleRazorpayWebhook, issueCustomerInvoice, recordCustomerPayment, refundCustomerPayment, verifyCustomerPayment } from '@/server/services/aiec-contract';
 import { submitCollection } from '@/server/services/money';
 import { generatePurchaseOrders, getOrderPurchaseOrders, getSupplierOrders, recordSupplierPayment, staffPoAction, supplierPoAction } from '@/server/services/supplier-orders';
+import { createRfq, decideRfq, listMyRfqs, listRfqsAdmin, respondRfq } from '@/server/services/supplier-rfq';
 import { confirmOrder, getOrder, respondOrder } from '@/server/services/orders';
 import { addTeamMember } from '@/server/services/partners';
 import { updateMilestone } from '@/server/services/projects';
@@ -498,5 +499,81 @@ describe('AIEC Contract execution: order, invoices, payments, refunds, payouts',
     expect(mine.invoices.length).toBe(3);
     const other = await newCustomer();
     expect((await getMyAiecBilling(other, leadId)).invoices).toEqual([]);
+  });
+});
+
+describe('supplier requests for quotation (RFQ)', () => {
+  let rfqId: string; let supIds: string[]; let installer: { companyId: string; ctx: Ctx };
+  const inviteOf = async (ctx: Ctx) => (await listMyRfqs(ctx)).find((v) => v.rfq_id === rfqId)!;
+  const due = () => { const d = new Date(Date.now() + 7 * 86400000); return isoDateIST(d); };
+
+  beforeAll(async () => {
+    supIds = suppliers.map((c) => c.companyId!);
+    await withSystem((tx) => tx.exec(`update companies set marketplace_status = 'APPROVED', status = 'ACTIVE' where id = any($1)`, [supIds]));
+    installer = await seedPartner(s.admin, { legalName: 'RFQ Installer', adminName: 'Rfq Admin', adminPhone: '+919300000031', pan: 'AAACR3131R', zones: ['WAKAD'], maxProjects: 2 });
+  });
+
+  it('invites only approved suppliers and rejects past due dates', async () => {
+    const base = { categoryCode: 'CAR_DOOR' as const, title: 'Automatic doors', requirements: '900 mm centre opening, SS 304', quantity: 4, dueDate: due() };
+    expect(await code(createRfq(s.admin, { ...base, companyIds: [installer.companyId] }))).toBe('SUPPLIER_NOT_ELIGIBLE');
+    expect(await code(createRfq(s.admin, { ...base, dueDate: '2020-01-01', companyIds: supIds }))).toBe('VALIDATION');
+    expect(await code(createRfq(suppliers[0], { ...base, companyIds: supIds }))).toBe('FORBIDDEN');
+    rfqId = await createRfq(s.admin, { ...base, companyIds: supIds });
+    const n = await sql<{ n: number }>(`select count(distinct m.company_id)::int as n from notifications x join user_roles m on m.user_id = x.user_id
+       where x.type = 'SUPPLIER_RFQ_INVITED' and x.params->>'number' is not null and m.company_id = any($1)`, [supIds]);
+    expect(n[0].n).toBe(2);
+  });
+
+  it('lets each supplier see and answer only its own invitation', async () => {
+    const [a, b] = suppliers;
+    const va = await inviteOf(a); const vb = await inviteOf(b);
+    expect(va.company_id).toBe(a.companyId);
+    expect(await code(respondRfq(a, { inviteId: vb.id, decision: 'DECLINE' }))).toBe('NOT_FOUND');
+    expect(await code(respondRfq(a, { inviteId: va.id, decision: 'QUOTE', unitPrice: '42000' }))).toBe('VALIDATION');
+    await respondRfq(a, { inviteId: va.id, decision: 'QUOTE', unitPrice: '42000', deliveryDays: 21, validUntil: due() });
+    await respondRfq(b, { inviteId: vb.id, decision: 'QUOTE', unitPrice: '39500.50', deliveryDays: 30, validUntil: due() });
+    // A supplier never reads a competitor's quote, even directly.
+    const seen = await withCtx(a, (tx) => tx.query('select company_id, unit_price from supplier_rfq_invites where rfq_id = $1', [rfqId]));
+    expect(seen.map((r) => r.company_id)).toEqual([a.companyId]);
+    expect(await code(listMyRfqs(installer.ctx))).toBe('NOT_A_SUPPLIER');
+    const other = await withCtx(installer.ctx, (tx) => tx.query('select id from supplier_rfqs where id = $1', [rfqId]));
+    expect(other).toEqual([]);
+  });
+
+  it('blocks a supplier from awarding itself, even with a direct update', async () => {
+    const va = await inviteOf(suppliers[0]);
+    expect(await code(withCtx(suppliers[0], (tx) => tx.exec(`update supplier_rfq_invites set status = 'AWARDED' where id = $1`, [va.id])))).toBe('FORBIDDEN');
+    expect(await code(withCtx(suppliers[0], (tx) => tx.exec(`update supplier_rfqs set status = 'AWARDED' where id = $1`, [rfqId])))).toBe('NO_ERROR');
+    const [r] = await sql<{ status: string }>('select status from supplier_rfqs where id = $1', [rfqId]);
+    expect(r.status).toBe('OPEN'); // RLS: the update matched no visible writable row
+  });
+
+  it('awards one quote, marks the others not awarded and notifies suppliers', async () => {
+    const admin = await listRfqsAdmin(s.admin);
+    const row = admin.rfqs.find((r) => r.id === rfqId)!;
+    const invites = row.invites as Array<Record<string, unknown>>;
+    expect(invites[0].unit_price).toBe('39500.50'); // cheapest first
+    expect(await code(decideRfq(s.admin, { id: rfqId, action: 'AWARD', note: 'x' }))).toBe('VALIDATION');
+    await decideRfq(s.admin, { id: rfqId, action: 'AWARD', inviteId: String(invites[0].id), note: 'Lowest price, delivery acceptable' });
+    expect((await inviteOf(suppliers[1])).status).toBe('AWARDED');
+    expect((await inviteOf(suppliers[0])).status).toBe('NOT_AWARDED');
+    expect(await code(decideRfq(s.admin, { id: rfqId, action: 'CLOSE', note: 'again' }))).toBe('INVALID_TRANSITION');
+    expect(await code(respondRfq(suppliers[0], { inviteId: (await inviteOf(suppliers[0])).id, decision: 'DECLINE' }))).toBe('INVALID_TRANSITION');
+    const n = await sql<{ n: number }>(`select count(*)::int as n from notifications where type = 'SUPPLIER_RFQ_DECIDED'`);
+    expect(n[0].n).toBeGreaterThanOrEqual(2);
+    // An award does not touch catalogue prices.
+    const prices = await sql<{ n: number }>(`select count(*)::int as n from supplier_product_prices where unit_price = 39500.50`);
+    expect(prices[0].n).toBe(0);
+  });
+
+  it('closes an RFQ without award and refuses quotes after the due date', async () => {
+    const id = await createRfq(s.admin, { categoryCode: 'LIGHTING', title: 'LED panels', requirements: 'Cabin LED, 12 W', quantity: 10, dueDate: due(), companyIds: [supIds[0]] });
+    const v = (await listMyRfqs(suppliers[0])).find((x) => x.rfq_id === id)!;
+    expect(await code(decideRfq(s.admin, { id, action: 'AWARD', inviteId: v.id, note: 'no quote yet' }))).toBe('RFQ_NOT_QUOTED');
+    await withSystem((tx) => tx.exec(`update supplier_rfqs set due_date = current_date - 1 where id = $1`, [id]));
+    expect(await code(respondRfq(suppliers[0], { inviteId: v.id, decision: 'QUOTE', unitPrice: '900', deliveryDays: 5, validUntil: due() }))).toBe('RFQ_CLOSED');
+    await decideRfq(s.admin, { id, action: 'CLOSE', note: 'No quotes received' });
+    const [r] = await sql<{ status: string }>('select status from supplier_rfqs where id = $1', [id]);
+    expect(r.status).toBe('CLOSED');
   });
 });
