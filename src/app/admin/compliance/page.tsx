@@ -1,4 +1,5 @@
 import Link from '@/components/ui/app-link';
+import { canOpen } from '@/components/shell/nav';
 import { complianceDecisionAction, regulatorySourceAction, requirementAction } from '@/app/actions/app';
 import { FileLink, enumOptions } from '@/components/common';
 import { ActionForm, CheckboxField, Field, SelectField, SubmitButton } from '@/components/ui/form';
@@ -21,7 +22,7 @@ export default async function CompliancePage({ searchParams }: { searchParams: S
     <Table>
       <thead><tr><Th>{t('f.partner')}</Th><Th>{t('f.type')}</Th><Th>{t('f.number')}</Th><Th>{t('f.expiryDate')}</Th><Th>{t('f.remaining')}</Th><Th>{t('common.status')}</Th></tr></thead>
       <tbody>{rows.map((r) => (
-        <tr key={r.id}><Td><Link href={`/admin/partners/${r.company_id}`} className="font-medium text-brand-700 hover:underline">{r.legal_name}</Link></Td>
+        <tr key={r.id}><Td>{canOpen('admin', ctx, '/admin/partners') ? <Link href={`/admin/partners/${r.company_id}`} className="font-medium text-brand-700 hover:underline">{r.legal_name}</Link> : <span className="font-medium">{r.legal_name}</span>}</Td>
           <Td>{kind === 'licence' ? t(`e.licenseType.${r.license_type}`) : t(`e.insuranceType.${r.policy_type}`)}</Td><Td>{kind === 'licence' ? r.license_number : r.policy_number}</Td>
           <Td>{formatDate(r.expiry_date, locale)}</Td><Td>{expiry(r)}</Td><Td><StatusBadge value={r.verification_status} label={t(`e.verificationStatus.${r.verification_status}`)} /></Td></tr>
       ))}</tbody>

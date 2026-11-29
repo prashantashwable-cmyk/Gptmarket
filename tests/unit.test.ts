@@ -212,3 +212,19 @@ describe('browser dictionary', () => {
     expect(used.size).toBeGreaterThan(5);
   });
 });
+
+describe('canOpen (menu rules for shortcut links)', () => {
+  it('uses the most specific menu item and its permissions', async () => {
+    const { canOpen } = await import('@/components/shell/nav');
+    const ctx = (perms: string[]) => ({ permissions: new Set(perms), companyCategory: null }) as unknown as import('@/server/ctx').Ctx;
+    const ops = ctx(['order.view.all', 'qc.review']);
+    const sales = ctx(['lead.view.assigned']);
+    expect(canOpen('admin', ops, '/admin/orders?status=PARTNER_ACCEPTED')).toBe(true);
+    expect(canOpen('admin', sales, '/admin/orders')).toBe(false);
+    expect(canOpen('admin', sales, '/admin/orders/1234')).toBe(false);
+    expect(canOpen('admin', sales, '/admin/leads/abc')).toBe(true);
+    expect(canOpen('admin', sales, '/admin')).toBe(true); // dashboard has no permission rule
+    expect(canOpen('admin', sales, '/admin/unknown-page')).toBe(true); // falls back to the dashboard item
+    expect(canOpen('partner', ctx(['catalogue.manage']), '/partner/supplier-orders')).toBe(false); // supplier-only item, not a supplier
+  });
+});

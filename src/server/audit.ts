@@ -23,7 +23,15 @@ export async function notifyUsers(tx: Tx, userIds: Array<string | null | undefin
     [ids, type, JSON.stringify(params), link],
   );
 }
-export async function notifyPermission(tx: Tx, permission: string, type: string, params: Params, link: string | null): Promise<void> {
+/**
+ * Notifies every holder of a permission. Pass `leadId` when the link opens a lead (or its survey / quotation): only
+ * holders who can open that lead are notified (all-lead viewers, staff of its zone, or its assigned salesperson).
+ */
+export async function notifyPermission(tx: Tx, permission: string, type: string, params: Params, link: string | null, opts: { leadId?: string } = {}): Promise<void> {
+  if (opts.leadId) {
+    await tx.query('select app.notify_permission_for_lead($1, $2, $3, $4, $5)', [permission, type, JSON.stringify(params), link, opts.leadId]);
+    return;
+  }
   await tx.query('select app.notify_permission($1, $2, $3, $4)', [permission, type, JSON.stringify(params), link]);
 }
 export async function notifyCompany(tx: Tx, companyId: string, type: string, params: Params, link: string | null): Promise<void> {

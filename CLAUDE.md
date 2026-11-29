@@ -40,6 +40,9 @@ The product specification is `AIEC_National_Elevator_Marketplace_Claude_Code_Mas
 - Owner-entered package texts have `_hi` / `_mr` columns (migration 0007); render them with `localized(row, field, locale)` from `src/lib/localized.ts` (falls back to English). Supplier-entered product names are shown as typed.
 - Links: import `Link` from `@/components/ui/app-link` (prefetch off by default; every page is dynamic, so viewport prefetch costs a server render
   per visible link). Workspaces have `loading.tsx` skeletons and menu items show a pending spinner (`link-pending.tsx`).
+- Shortcut links (dashboard tiles, back links, links to other records, notification links) must pass `canOpen(portal, ctx, href)` from
+  `src/components/shell/nav.ts` (same rules as the menu), otherwise render plain text. Lead / survey notifications pass `{ leadId }` to
+  `notifyPermission` so only staff who can open the lead are notified. `npm run crawl <ROLE>` follows every visible link and reports dead ones.
 - Use token classes (`bg-surface`, `text-on-brand`, `bg-sidebar`, `bg-ink`, `brand-*`, `accent-*`, `slate-*`), never raw `bg-white` or hex colours.
 - Earlier design options are in `docs/design-options/`; gallery at `/design` (sandbox only).
 
@@ -51,6 +54,7 @@ npx tsc --noEmit && npx tsx scripts/i18n-scan.ts
 npx next build && PORT=3000 npx next start
 node scripts/smoke.mjs <ROLE> <en|hi|mr> <outDir|-> [paths...]   # ROLE = demo role, e.g. SUPER_ADMIN, PARTNER_ADMIN, CUSTOMER, TECHNICIAN; no paths = every nav link
 LOCALES=en,hi,mr node scripts/shot.mjs <outDir> name=/path [name=/path@mobile]
+node scripts/crawl.mjs <ROLE> [maxPages]                       # follow every link a role can see; 0 problems expected for all 13 demo roles
 ```
 Demo sign-in buttons on `/login` exist only when `AUTH_SANDBOX=true`.
 

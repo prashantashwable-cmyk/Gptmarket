@@ -1,4 +1,5 @@
 import { AiecFinanceView } from '@/components/market/aiec-finance';
+import { canOpen } from '@/components/shell/nav';
 import { OrderView } from '@/components/views/order-view';
 import { PageHeader } from '@/components/ui';
 import { load, pageCtx } from '@/server/page';
@@ -10,5 +11,5 @@ export default async function PartnerOrderPage({ params }: { params: Promise<{ i
   const { ctx, t, locale } = await pageCtx('partner');
   const data = await load(() => getOrder(ctx, id));
   const finance = await load(() => getAiecFinance(ctx, id));
-  return (<><PageHeader title={`${t('f.order')} ${data.order.order_number}`} back={{ href: '/partner/orders', label: t('nav.orders') }} /><OrderView ctx={ctx} t={t} locale={locale} data={data} mode="partner" />{finance && <AiecFinanceView ctx={ctx} t={t} locale={locale} data={finance} />}</>);
+  return (<><PageHeader title={`${t('f.order')} ${data.order.order_number}`} back={canOpen('partner', ctx, '/partner/orders') ? { href: '/partner/orders', label: t('nav.orders') } : undefined} /><OrderView ctx={ctx} t={t} locale={locale} data={data} mode="partner" />{finance && <AiecFinanceView ctx={ctx} t={t} locale={locale} data={finance} />}</>);
 }

@@ -121,7 +121,7 @@ export async function saveSurvey(ctx: Ctx, input: z.infer<typeof surveyDataSchem
       ]);
     if (submitting) {
       await audit(tx, ctx, 'survey.submit', 'site_survey', input.id, { leadId: survey.lead_id });
-      await notifyPermission(tx, 'survey.review', 'SURVEY_SUBMITTED', { number: survey.lead_number }, `/admin/surveys/${input.id}`);
+      await notifyPermission(tx, 'survey.review', 'SURVEY_SUBMITTED', { number: survey.lead_number }, `/admin/surveys/${input.id}`, { leadId: survey.lead_id });
     }
   });
 }

@@ -34,7 +34,7 @@ export async function runReminderSweep(): Promise<Record<string, number>> {
     for (const q of await tx.query<Rec>(`select id, quotation_number, company_id, lead_id from quotations where status = 'DRAFT' and due_at < now()`)) {
       if (!(await claim(tx, 'QUOTATION_OVERDUE', q.id))) continue;
       await notifyCompany(tx, q.company_id, 'QUOTATION_OVERDUE', { number: q.quotation_number }, `/partner/quotations/${q.id}`);
-      await notifyPermission(tx, 'quotation.invite', 'QUOTATION_OVERDUE', { number: q.quotation_number }, `/admin/leads/${q.lead_id}`);
+      await notifyPermission(tx, 'quotation.invite', 'QUOTATION_OVERDUE', { number: q.quotation_number }, `/admin/leads/${q.lead_id}`, { leadId: q.lead_id });
       bump('QUOTATION_OVERDUE');
     }
 

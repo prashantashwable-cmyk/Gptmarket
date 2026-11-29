@@ -1,4 +1,5 @@
 import Link from '@/components/ui/app-link';
+import { canOpen } from '@/components/shell/nav';
 import { respondInvitationAction } from '@/app/actions/app';
 import { FileLink, Split } from '@/components/common';
 import { ActionForm, SubmitButton, TextareaField } from '@/components/ui/form';
@@ -15,7 +16,7 @@ export default async function InvitationPage({ params }: { params: Promise<{ id:
   const mm = (x: unknown) => (x === null || x === undefined ? '—' : `${x} mm`);
   return (
     <>
-      <PageHeader title={lead ? `${lead.project_name} · ${lead.lead_number}` : t('nav.partnerLeads')} back={{ href: '/partner/leads', label: t('nav.partnerLeads') }}
+      <PageHeader title={lead ? `${lead.project_name} · ${lead.lead_number}` : t('nav.partnerLeads')} back={canOpen('partner', ctx, '/partner/leads') ? { href: '/partner/leads', label: t('nav.partnerLeads') } : undefined}
         subtitle={<StatusBadge value={match.status} label={t(`e.matchStatus.${match.status}`)} />} />
       {!lead ? <Section><EmptyState title={t('p.partnerLeads.closed')} /></Section> : (
         <Split

@@ -114,7 +114,7 @@ async function submitVersion(tx: Tx, ctx: Ctx, q: Rec): Promise<void> {
   if (q.released_to_customer_at) {
     await notifyCustomer(tx, q.customer_id, 'QUOTATION_REVISED', { number: q.lead_number }, `/customer/projects/${q.lead_id}`);
   }
-  await notifyPermission(tx, 'quotation.release', 'QUOTATION_SUBMITTED', { number: q.quotation_number, name: ctx.companyName }, `/admin/leads/${q.lead_id}`);
+  await notifyPermission(tx, 'quotation.release', 'QUOTATION_SUBMITTED', { number: q.quotation_number, name: ctx.companyName }, `/admin/leads/${q.lead_id}`, { leadId: q.lead_id });
 }
 
 /** Starts version n+1 as a copy of the current submitted version. Earlier versions stay untouched. */
@@ -153,7 +153,7 @@ export async function withdrawQuotation(ctx: Ctx, id: string, reason: string): P
     if (['SELECTED', 'WITHDRAWN', 'NOT_SELECTED'].includes(q.status)) throw new AppError('INVALID_TRANSITION');
     await tx.exec(`update quotations set status = 'WITHDRAWN', partner_response_note = $2, updated_at = now() where id = $1`, [id, reason]);
     await audit(tx, ctx, 'quotation.withdraw', 'quotation', id, { reason }, q.company_id);
-    await notifyPermission(tx, 'quotation.invite', 'QUOTATION_WITHDRAWN', { number: q.quotation_number, name: ctx.companyName }, `/admin/leads/${q.lead_id}`);
+    await notifyPermission(tx, 'quotation.invite', 'QUOTATION_WITHDRAWN', { number: q.quotation_number, name: ctx.companyName }, `/admin/leads/${q.lead_id}`, { leadId: q.lead_id });
   });
 }
 

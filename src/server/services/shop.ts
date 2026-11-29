@@ -78,7 +78,7 @@ export async function createShopProject(ctx: Ctx, input: ShopProjectInput, photo
     }
     await audit(tx, ctx, 'shop.project_create', 'lead', lead.id, { photos: photos.length });
     if (await emitEvent(tx, ctx, 'PROJECT_CREATED', `project-create:${lead.id}`, { type: 'lead', id: lead.id })) {
-      await notifyPermission(tx, 'survey.schedule', 'SHOP_PROJECT_CREATED', { number: lead.leadNumber }, `/admin/leads/${lead.id}`);
+      await notifyPermission(tx, 'survey.schedule', 'SHOP_PROJECT_CREATED', { number: lead.leadNumber }, `/admin/leads/${lead.id}`, { leadId: lead.id });
     }
   });
   return lead.id;

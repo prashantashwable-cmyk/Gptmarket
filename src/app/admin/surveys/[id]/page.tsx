@@ -1,4 +1,5 @@
 import Link from '@/components/ui/app-link';
+import { canOpen } from '@/components/shell/nav';
 import { addSurveyEvidenceAction, reviewSurveyAction, saveSurveyAction } from '@/app/actions/app';
 import { FileLink, Split } from '@/components/common';
 import { GeoFields } from '@/components/views/geo-fields';
@@ -22,7 +23,7 @@ export default async function SurveyDetailPage({ params }: { params: Promise<{ i
     <>
       <PageHeader title={<>{t('p.survey.title')} · {s.project_name}</>} back={{ href: '/admin/surveys', label: t('nav.surveys') }}
         subtitle={<span className="flex flex-wrap items-center gap-2"><StatusBadge value={s.status} label={t(`e.surveyStatus.${s.status}`)} />
-          <Link href={`/admin/leads/${s.lead_id}`} className="text-brand-700 hover:underline">{s.lead_number}</Link></span>} />
+          {canOpen('admin', ctx, '/admin/leads') ? <Link href={`/admin/leads/${s.lead_id}`} className="text-brand-700 hover:underline">{s.lead_number}</Link> : s.lead_number}</span>} />
       <Alert tone="blue" className="mb-4">{t('p.survey.notApproval')}</Alert>
       {s.status === 'REWORK_REQUIRED' && s.review_note && <Alert tone="amber" className="mb-4" title={t('e.surveyStatus.REWORK_REQUIRED')}>{s.review_note}</Alert>}
 

@@ -812,3 +812,18 @@ describe('quotation PDF in three languages', () => {
     expect(sizes[2]).not.toBe(sizes[0]);
   });
 });
+
+describe('lead-scoped notifications', () => {
+  it('notifies only staff who can open the lead (city manager outside their zones is not notified)', async () => {
+    const baner = (await sql<{ id: string }>(`select id from zones where code = 'BANER'`))[0].id;
+    const customer = await newCustomer();
+    const leadId = await createShopProject(customer, project({ zoneId: baner }), []);
+    const notified = async (userId: string) => (await sql<{ n: number }>(
+      `select count(*)::int as n from notifications where user_id = $1 and type = 'SHOP_PROJECT_CREATED' and link = $2`, [userId, `/admin/leads/${leadId}`]))[0].n;
+    const cityZones = (await sql<{ code: string }>('select z.code from user_zones uz join zones z on z.id = uz.zone_id where uz.user_id = $1', [s.city.userId])).map((r) => r.code);
+    expect(cityZones).not.toContain('BANER');
+    expect(s.city.permissions.has('survey.schedule')).toBe(true);
+    expect(await notified(s.city.userId)).toBe(0);
+    expect(await notified(s.ops.userId)).toBe(1);
+  });
+});

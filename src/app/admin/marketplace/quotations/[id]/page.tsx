@@ -1,4 +1,5 @@
 import Link from '@/components/ui/app-link';
+import { canOpen } from '@/components/shell/nav';
 import { notFound } from 'next/navigation';
 import { Download } from 'lucide-react';
 import { createAiecOrderAction, engineeringDecisionAction, issueVersionAction, pricingDecisionAction } from '@/app/actions/market';
@@ -36,7 +37,7 @@ export default async function AdminMarketQuotation({ params }: { params: Promise
     <>
       <PageHeader title={`${q.quotation_number} · v${v.version_no}`} subtitle={`${q.project_name} · ${q.lead_number} · ${q.config_number}`} back={{ href: '/admin/marketplace/quotations', label: t('mk.adm.quotations') }}
         actions={<>
-          <Link href={`/admin/leads/${q.lead_id}`} className={buttonClass('secondary', 'sm')}>{t('mk.adm.openLead')}</Link>
+          {canOpen('admin', ctx, '/admin/leads') && <Link href={`/admin/leads/${q.lead_id}`} className={buttonClass('secondary', 'sm')}>{t('mk.adm.openLead')}</Link>}
           <a href={`/api/market/quotations/${id}/pdf`} className={buttonClass('secondary', 'sm')}><Download className="size-4" aria-hidden />{t('mk.quote.pdf')}</a>
         </>} />
       <div className="grid gap-5 lg:grid-cols-3">

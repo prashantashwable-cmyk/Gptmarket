@@ -114,7 +114,7 @@ export async function requestQuotation(ctx: Ctx, input: z.infer<typeof requestQu
       // Package selected and quotation requested on declared dimensions → AIEC must survey the site.
       const lead = await tx.one<Rec>('select id, lead_number, status from leads where id = (select lead_id from configurations where id = $1)', [input.configId]);
       if (await emitEvent(tx, ctx, 'SURVEY_REQUESTED', `survey-request:${lead.id}`, { type: 'lead', id: lead.id })) {
-        await notifyPermission(tx, 'survey.schedule', 'SURVEY_REQUESTED', { number: lead.lead_number }, `/admin/leads/${lead.id}`);
+        await notifyPermission(tx, 'survey.schedule', 'SURVEY_REQUESTED', { number: lead.lead_number }, `/admin/leads/${lead.id}`, { leadId: lead.id });
       }
     }
     return { quotationId: r.quotationId, duplicate: false };

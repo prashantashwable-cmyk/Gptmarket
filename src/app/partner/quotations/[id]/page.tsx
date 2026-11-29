@@ -1,4 +1,5 @@
 import { clarifyResponseAction, startRevisionAction, withdrawQuotationAction } from '@/app/actions/app';
+import { canOpen } from '@/components/shell/nav';
 import { QuotationView } from '@/components/views/quotation-view';
 import { ActionForm, Field, SubmitButton, TextareaField } from '@/components/ui/form';
 import { PageHeader, Section } from '@/components/ui';
@@ -16,7 +17,7 @@ export default async function PartnerQuotationPage({ params }: { params: Promise
   const canRevise = current?.submitted_at && ['SUBMITTED', 'REVISION_REQUESTED', 'CLARIFICATION_REQUESTED'].includes(q.status);
   return (
     <>
-      <PageHeader title={`${t('p.quotation.title')} ${q.quotation_number}`} back={{ href: '/partner/quotations', label: t('nav.quotations') }} />
+      <PageHeader title={`${t('p.quotation.title')} ${q.quotation_number}`} back={canOpen('partner', ctx, '/partner/quotations') ? { href: '/partner/quotations', label: t('nav.quotations') } : undefined} />
       {editing && current && (
         <Section title={t('p.quotation.builder', { n: current.version_no })} className="mb-5">
           <QuotationBuilder id={id} version={current}

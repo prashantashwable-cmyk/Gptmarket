@@ -6,7 +6,14 @@ import { EmptyState, PageHeader, Section } from '@/components/ui';
 import type { TFunction } from '@/i18n';
 import type { Locale } from '@/lib/enums';
 import { formatDateTime, formatINR } from '@/lib/format';
-import type { Ctx } from '@/server/ctx';
+import { canOpen } from '@/components/shell/nav';
+import type { Ctx, Portal } from '@/server/ctx';
+
+/** A notification link is shown only when the menu rules let this person open the target page. */
+function linkAllowed(ctx: Ctx, link: string): boolean {
+  const portal = /^\/(admin|partner|customer|tech)(\/|$)/.exec(link)?.[1] as Portal | undefined;
+  return portal ? canOpen(portal, ctx, link) : true;
+}
 import { listNotifications } from '@/server/services/notifications';
 
 /** Notification text is stored as a type + parameters and rendered in the reader's own language. */
@@ -46,7 +53,7 @@ export async function NotificationsView({ ctx, t, locale, page, basePath }: { ct
                   </p>
                   <p className="text-xs text-slate-500">{formatDateTime(n.created_at, locale)}</p>
                 </div>
-                {n.link && <Link href={n.link} className="text-sm font-medium text-brand-700 hover:underline">{t('common.open')}</Link>}
+                {n.link && linkAllowed(ctx, n.link) && <Link href={n.link} className="text-sm font-medium text-brand-700 hover:underline">{t('common.open')}</Link>}
               </li>
             ))}
           </ul>

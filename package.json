@@ -13,7 +13,8 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:reset": "tsx scripts/migrate.ts --reset && tsx scripts/seed.ts",
     "e2e": "node scripts/e2e.mjs",
-    "probe": "node scripts/probe.mjs"
+    "probe": "node scripts/probe.mjs",
+    "crawl": "node scripts/crawl.mjs"
   },
   "engines": {
     "node": ">=20.9.0"

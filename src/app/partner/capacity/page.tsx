@@ -1,4 +1,5 @@
 import Link from '@/components/ui/app-link';
+import { canOpen } from '@/components/shell/nav';
 import { Alert, Badge, EmptyState, PageHeader, Section, Stat, StatusBadge, Table, Td, Th } from '@/components/ui';
 import { formatDate } from '@/lib/format';
 import { load, pageCtx } from '@/server/page';
@@ -18,7 +19,7 @@ export default async function CapacityPage() {
         <Stat label={t('p.capacity.yourProjects')} value={t('p.capacity.used', { active: d.active, max: d.limit })} tone={full ? 'red' : 'green'}
           hint={t('p.capacity.free', { count: Math.max(0, d.limit - d.active) })} />
         <Stat label={t('p.capacity.pilotProjects')} value={t('p.capacity.used', { active: d.pilotActive, max: d.pilot })} tone={pilotFull ? 'amber' : 'gray'} hint={t('p.capacity.pilotNote')} />
-        <Stat label={t('p.capacity.queued')} value={String(d.queued.length)} tone={d.queued.length ? 'blue' : 'gray'} hint={t('p.capacity.queuedNote')} href="/partner/orders" />
+        <Stat label={t('p.capacity.queued')} value={String(d.queued.length)} tone={d.queued.length ? 'blue' : 'gray'} hint={t('p.capacity.queuedNote')} href={canOpen('partner', ctx, '/partner/orders') ? '/partner/orders' : undefined} />
       </div>
       <Section title={t('p.capacity.schedule')} description={t('p.capacity.scheduleNote')}>
         {d.projects.length === 0 ? <EmptyState title={t('p.capacity.none')} /> : (

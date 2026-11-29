@@ -1,4 +1,5 @@
 import Link from '@/components/ui/app-link';
+import { canOpen } from '@/components/shell/nav';
 import {
   assignLeadAction, contactLeadAction, duplicateReviewAction, invitePartnersAction, leadExceptionAction, leadNoteAction, qualifyLeadAction,
   releaseQuotationsAction, runMatchingAction, scheduleSurveyAction,
@@ -114,7 +115,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                     <tr key={m.id}>
                       <Td>{m.eligible && ['SUGGESTED', 'EXPIRED'].includes(m.status) && can('quotation.invite') && ['PARTNER_MATCHING', 'QUOTATION_PENDING', 'QUOTATION_RECEIVED'].includes(s)
                         ? <input type="checkbox" name="companyIds[]" value={m.company_id} aria-label={m.legal_name} className="size-4 accent-brand-600" /> : null}</Td>
-                      <Td><Link href={`/admin/partners/${m.company_id}`} className="font-medium text-brand-700 hover:underline">{m.legal_name}</Link></Td>
+                      <Td>{canOpen('admin', ctx, '/admin/partners') ? <Link href={`/admin/partners/${m.company_id}`} className="font-medium text-brand-700 hover:underline">{m.legal_name}</Link> : <span className="font-medium">{m.legal_name}</span>}</Td>
                       <Td>{m.eligible ? <Badge tone="green">{t('m.eligible')}</Badge>
                         : <><Badge tone="red">{t('m.notEligible')}</Badge><span className="mt-1 block text-xs text-slate-600">{(m.ineligibility_reasons as string[]).map((r) => t(`gate.${r}`)).join(' · ')}</span></>}</Td>
                       <Td className="font-semibold">{m.score ?? '—'}</Td>

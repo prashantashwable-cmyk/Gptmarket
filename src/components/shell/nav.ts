@@ -64,8 +64,26 @@ const TECH: NavItem[] = [
   { key: 'notifications', href: '/tech/notifications', icon: 'Bell', tab: true },
 ];
 
-export function navFor(portal: Portal, ctx: Ctx): NavItem[] {
-  const items = { admin: ADMIN, partner: PARTNER, customer: CUSTOMER, tech: TECH }[portal];
+const ITEMS: Record<Portal, NavItem[]> = { admin: ADMIN, partner: PARTNER, customer: CUSTOMER, tech: TECH };
+const allowed = (item: NavItem, ctx: Ctx) => {
   const supplier = ctx.companyCategory === 'SUPPLIER' || ctx.companyCategory === 'MANUFACTURER';
-  return items.filter((item) => (!item.anyOf || item.anyOf.some((p) => ctx.permissions.has(p))) && (!item.supplierOnly || supplier));
+  return (!item.anyOf || item.anyOf.some((p) => ctx.permissions.has(p))) && (!item.supplierOnly || supplier);
+};
+
+export function navFor(portal: Portal, ctx: Ctx): NavItem[] {
+  return ITEMS[portal].filter((item) => allowed(item, ctx));
+}
+
+/**
+ * Whether the menu rules let this person open a path (query string ignored): the most specific menu item whose
+ * href is the path or a parent of it decides. Use it before rendering a shortcut link, so a tile or link never
+ * leads to a page that answers "not found" for this role. Paths without a menu item are allowed.
+ */
+export function canOpen(portal: Portal, ctx: Ctx, href: string): boolean {
+  const path = href.split('?')[0];
+  let best: NavItem | undefined;
+  for (const item of ITEMS[portal]) {
+    if ((path === item.href || path.startsWith(`${item.href}/`)) && (!best || item.href.length > best.href.length)) best = item;
+  }
+  return best ? allowed(best, ctx) : true;
 }
