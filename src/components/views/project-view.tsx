@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import {
   assignTeamAction, complianceDecisionAction, complianceDocAction, createTaskAction, materialAction, materialStatusAction, milestoneAction, projectStatusAction,
   readinessAction, reviewTaskAction, workEvidenceAction,

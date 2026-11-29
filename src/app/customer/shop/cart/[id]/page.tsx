@@ -1,6 +1,6 @@
 import { localized } from '@/lib/localized';
 import { randomUUID } from 'node:crypto';
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { notFound } from 'next/navigation';
 import { BadgeCheck, Lock, PackageOpen, Truck } from 'lucide-react';
 import { requestQuotationAction, saveConfigurationAction, setCartOptionAction } from '@/app/actions/market';

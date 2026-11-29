@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { CloudOff, RefreshCw, Wifi } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { useOffline } from './offline-provider';

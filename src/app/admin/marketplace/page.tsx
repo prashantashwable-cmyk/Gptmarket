@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { CircleAlert, CircleX } from 'lucide-react';
 import { LinkButton, PageHeader, Section, Stat } from '@/components/ui';
 import { formatINR } from '@/lib/format';

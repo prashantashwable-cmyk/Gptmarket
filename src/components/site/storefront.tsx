@@ -1,5 +1,5 @@
 import { localized } from '@/lib/localized';
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import {
   ArrowRight, BadgeCheck, Building2, CheckCircle2, ChevronDown, CircleAlert, CircleCheck, CircleX, ClipboardCheck, Factory, FileSignature, HardHat,
   Languages, Lock, MapPin, Paintbrush, Ruler, ShieldCheck, ShoppingCart, Sparkles, Store, Wrench,

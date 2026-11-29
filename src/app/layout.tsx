@@ -5,6 +5,7 @@ import '@fontsource-variable/noto-sans-devanagari';
 import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource-variable/manrope';
 import './globals.css';
+import { getClientMessages } from '@/i18n';
 import { getT } from '@/i18n/server';
 import { I18nProvider } from '@/i18n/client';
 import { SandboxBanner } from '@/components/sandbox-banner';
@@ -36,7 +37,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
           {t('common.skipToContent')}
         </a>
-        <I18nProvider locale={locale}>
+        <I18nProvider locale={locale} messages={getClientMessages(locale)}>
           <SandboxBanner />
           {children}
         </I18nProvider>

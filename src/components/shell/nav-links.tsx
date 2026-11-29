@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { usePathname } from 'next/navigation';
 import {
   Bell, Boxes, Building2, CalendarRange, ChartColumn, CirclePlus, ClipboardList, FileSpreadsheet, Gauge, Gavel, HardHat, IndianRupee, Landmark,
@@ -8,6 +8,7 @@ import {
   UserCog, Users, Wrench, type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/format';
+import { LinkPending } from './link-pending';
 
 const ICONS: Record<string, LucideIcon> = {
   Bell, Boxes, Building2, CalendarRange, ChartColumn, CirclePlus, ClipboardList, FileSpreadsheet, Gauge, Gavel, HardHat, IndianRupee, Landmark,
@@ -39,6 +40,7 @@ export function NavLinks({
             >
               <Icon className="size-4 shrink-0" aria-hidden />
               <span className="min-w-0 flex-1">{item.label}</span>
+              <LinkPending />
               {item.key === 'notifications' && unread > 0 && (
                 <span className="rounded-full bg-accent-500 px-1.5 text-xs font-semibold text-on-accent">{unread}</span>
               )}

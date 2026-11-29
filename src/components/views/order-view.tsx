@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { assignSupervisorAction, confirmOrderAction, orderExceptionAction, orderTermsAction, respondOrderAction } from '@/app/actions/app';
 import { Check, FileLink, Split, Timeline } from '@/components/common';
 import { ActionForm, Field, SelectField, SubmitButton, TextareaField } from '@/components/ui/form';

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { CompatBadge } from '@/components/market/views';
 import { EmptyState, PageHeader, Section, StatusBadge, Table, Tabs, Td, Th } from '@/components/ui';
 import { MARKET_QUOTATION_STATUS } from '@/lib/enums';

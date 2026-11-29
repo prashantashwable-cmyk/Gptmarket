@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { Split } from '@/components/common';
 import { IncidentForm } from '@/components/views/incident-form';
 import { EmptyState, PageHeader, Section, StatusBadge, Table, Td, Th } from '@/components/ui';

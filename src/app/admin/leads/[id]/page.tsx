@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import {
   assignLeadAction, contactLeadAction, duplicateReviewAction, invitePartnersAction, leadExceptionAction, leadNoteAction, qualifyLeadAction,
   releaseQuotationsAction, runMatchingAction, scheduleSurveyAction,

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { redirect } from 'next/navigation';
 import { Building2, HardHat, LayoutDashboard, UserRound } from 'lucide-react';
 import { getT } from '@/i18n/server';

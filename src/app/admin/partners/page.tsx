@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { Plus } from 'lucide-react';
 import { FilterBar, FilterSelect, FilterText, Pager, enumOptions } from '@/components/common';
 import { Badge, EmptyState, LinkButton, PageHeader, Section, StatusBadge, Table, Td, Th } from '@/components/ui';

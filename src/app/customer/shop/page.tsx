@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { CirclePlus, ClipboardList, FileText, HardHat, LifeBuoy, PackageCheck } from 'lucide-react';
 import { Card, EmptyState, LinkButton, PageHeader, Section, StatusBadge } from '@/components/ui';
 import { formatDate, formatINR } from '@/lib/format';

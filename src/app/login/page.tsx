@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { redirect } from 'next/navigation';
 import { getT } from '@/i18n/server';
 import { LanguageSwitcher } from '@/components/language-switcher';

@@ -28,13 +28,18 @@ The product specification is `AIEC_National_Elevator_Marketplace_Claude_Code_Mas
 ## i18n rules
 - Dictionaries: `src/i18n/messages/{en,hi,mr}/{core,enums,app}.ts`. English is the type source; the compiler rejects a missing key in Hindi/Marathi.
 - Use `t('ns.key')`; enum labels are `e.<group>.<VALUE>`; errors are `err.<CODE>` (every `AppError` code needs one); notifications are `n.<TYPE>`.
-- `npx tsx scripts/i18n-scan.ts` must report `0 missing`. Amounts always use `formatINR` (Indian grouping, Latin digits).
+- `npx tsx scripts/i18n-scan.ts` must report `0 missing`.
+- The browser gets only the active language and only `CLIENT_NAMESPACES` (`src/i18n/index.ts`, passed by the root layout). Client components must
+  import from `@/i18n/translate`, `@/i18n/config` or `@/i18n/client`, never values from `@/i18n` (that pulls all three dictionaries into the bundle).
+  A client component using a new namespace must add it to `CLIENT_NAMESPACES` (a unit test enforces this). Amounts always use `formatINR` (Indian grouping, Latin digits).
 
 ## Design / themes
 - All colours, radii and fonts are tokens. Themes live in `src/lib/themes.ts`; `DEFAULT_THEME = 'aiec'` (owner's brief: deep navy, metallic silver, subtle gold). Change that one constant to switch.
 - App shell: navy sidebar on desktop; on phones a bottom tab bar (`src/components/shell/bottom-nav.tsx`, items flagged `tab: true` in `nav.ts`, max 4 + "More" sheet with the language switcher). Fixed bottom bars on pages must sit at `bottom-16` on mobile.
 - Public storefront: `src/app/page.tsx` + `src/components/site/storefront.tsx`, strings in `src/i18n/messages/*/store.ts`; package cards read live published packages (never hard-coded features or prices).
 - Owner-entered package texts have `_hi` / `_mr` columns (migration 0007); render them with `localized(row, field, locale)` from `src/lib/localized.ts` (falls back to English). Supplier-entered product names are shown as typed.
+- Links: import `Link` from `@/components/ui/app-link` (prefetch off by default; every page is dynamic, so viewport prefetch costs a server render
+  per visible link). Workspaces have `loading.tsx` skeletons and menu items show a pending spinner (`link-pending.tsx`).
 - Use token classes (`bg-surface`, `text-on-brand`, `bg-sidebar`, `bg-ink`, `brand-*`, `accent-*`, `slate-*`), never raw `bg-white` or hex colours.
 - Earlier design options are in `docs/design-options/`; gallery at `/design` (sandbox only).
 

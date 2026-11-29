@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { Badge, EmptyState, PageHeader, Section, StatusBadge, Table, Td, Th } from '@/components/ui';
 import { formatDateTime, nowMs } from '@/lib/format';
 import { load, pageCtx } from '@/server/page';

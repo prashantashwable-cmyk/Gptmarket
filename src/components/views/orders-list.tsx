@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { FilterBar, FilterSelect, Pager, enumOptions } from '@/components/common';
 import { EmptyState, Section, StatusBadge, Table, Td, Th } from '@/components/ui';
 import type { TFunction } from '@/i18n';

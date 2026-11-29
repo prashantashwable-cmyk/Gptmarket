@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import {
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { cn } from '@/lib/format';
+import { LinkPending } from './link-pending';
 import { LanguageSwitcher } from '../language-switcher';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -51,7 +52,7 @@ export function BottomNav({ items, unread }: { items: Item[]; unread: number }) 
               <Link href={item.href} aria-current={active ? 'page' : undefined} data-tab={item.key}
                 className={cn('relative flex h-full flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium', active ? 'text-sidebar-strong' : 'hover:text-sidebar-strong')}>
                 {active && <span className="absolute top-0 h-0.5 w-10 rounded-full bg-sidebar-strong" aria-hidden />}
-                <span className="relative"><Icon className="size-5" aria-hidden />{badge(item.key)}</span>
+                <span className="relative"><Icon className="size-5" aria-hidden />{badge(item.key)}<LinkPending className="absolute -top-1 -right-3 size-3" /></span>
                 <span className="max-w-full truncate">{item.label}</span>
               </Link>
             </li>
@@ -77,7 +78,7 @@ export function BottomNav({ items, unread }: { items: Item[]; unread: number }) 
                         <Link href={item.href} aria-current={active ? 'page' : undefined}
                           className={cn('relative flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center text-xs font-medium',
                             active ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-slate-200 hover:bg-slate-50')}>
-                          <span className="relative"><Icon className="size-5 text-brand-700" aria-hidden />{badge(item.key)}</span>
+                          <span className="relative"><Icon className="size-5 text-brand-700" aria-hidden />{badge(item.key)}<LinkPending className="absolute -top-1 -right-3 size-3" /></span>
                           <span className="line-clamp-2">{item.label}</span>
                         </Link>
                       </li>

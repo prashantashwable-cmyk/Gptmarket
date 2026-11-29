@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { respondInvitationAction } from '@/app/actions/app';
 import { FileLink, Split } from '@/components/common';
 import { ActionForm, SubmitButton, TextareaField } from '@/components/ui/form';

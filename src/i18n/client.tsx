@@ -2,12 +2,14 @@
 
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { Locale } from '@/lib/enums';
-import { createT, type TFunction } from './index';
+import type { Messages } from './index';
+import { makeT, type TFunction } from './translate';
 
 const I18nContext = createContext<{ locale: Locale; t: TFunction } | null>(null);
 
-export function I18nProvider({ locale, children }: { locale: Locale; children: ReactNode }) {
-  const value = useMemo(() => ({ locale, t: createT(locale) }), [locale]);
+/** Receives only the active language's dictionary, reduced to CLIENT_NAMESPACES (Hindi and Marathi are complete by type, so no fallback is shipped). */
+export function I18nProvider({ locale, messages, children }: { locale: Locale; messages: Partial<Messages>; children: ReactNode }) {
+  const value = useMemo(() => ({ locale, t: makeT(messages) }), [locale, messages]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

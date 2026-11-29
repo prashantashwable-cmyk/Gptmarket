@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { Plus, ShoppingCart } from 'lucide-react';
 import { Card, EmptyState, LinkButton, PageHeader, StatusBadge } from '@/components/ui';
 import { formatDate } from '@/lib/format';

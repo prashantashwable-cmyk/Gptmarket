@@ -1,5 +1,5 @@
 import { localized } from '@/lib/localized';
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { notFound } from 'next/navigation';
 import { recordPaymentAction, updateSpecAction } from '@/app/actions/market';
 import { FileLink } from '@/components/common';

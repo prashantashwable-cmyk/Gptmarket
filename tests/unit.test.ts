@@ -192,3 +192,23 @@ describe('roles, themes and translations', () => {
     expect(scan('src').missing).toEqual([]);
   });
 });
+
+describe('browser dictionary', () => {
+  it('contains every namespace that client components and action messages translate', async () => {
+    const { readFileSync, readdirSync, statSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { CLIENT_NAMESPACES } = await import('@/i18n');
+    const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
+    const files = walk('src').filter((f) => /\.(ts|tsx)$/.test(f));
+    const used = new Set<string>();
+    for (const f of files) {
+      const src = readFileSync(f, 'utf8');
+      const isClient = src.startsWith("'use client'");
+      if (isClient) for (const m of src.matchAll(/\bt\(\s*['`]([a-zA-Z]+)[.$`']/g)) used.add(m[1]);
+      if (f.includes(join('app', 'actions'))) for (const m of src.matchAll(/message: '([a-zA-Z]+)\./g)) used.add(m[1]);
+    }
+    const missing = [...used].filter((ns) => !(CLIENT_NAMESPACES as readonly string[]).includes(ns));
+    expect(missing).toEqual([]);
+    expect(used.size).toBeGreaterThan(5);
+  });
+});

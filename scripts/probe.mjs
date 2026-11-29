@@ -37,7 +37,9 @@ for (const path of ['/admin', '/admin/leads', '/partner', '/partner/commissions'
   const body = await res.text();
   const toLogin = res.headers.get('location')?.includes('/login') || body.includes('NEXT_REDIRECT;replace;/login');
   check(`anonymous ${path} is sent to /login`, toLogin);
-  check(`anonymous ${path} renders no workspace content`, !/data-nav|Command centre|कमांड सेंटर|कमांड केंद्र/.test(body));
+  // Markers of real workspace output: the rendered menu and record data (lead / order / invoice numbers, customer names).
+  // Translated labels are not used as markers because the browser dictionary in every page contains them.
+  check(`anonymous ${path} renders no workspace content`, !/data-nav|LD-20\d\d-\d|OR-20\d\d-\d|AI-20\d\d-\d|MQ-20\d\d-\d|\(Demo Customer\)/.test(body));
 }
 
 // Health endpoint: public, but reveals nothing beyond up / down

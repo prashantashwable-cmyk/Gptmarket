@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { complianceDecisionAction, regulatorySourceAction, requirementAction } from '@/app/actions/app';
 import { FileLink, enumOptions } from '@/components/common';
 import { ActionForm, CheckboxField, Field, SelectField, SubmitButton } from '@/components/ui/form';

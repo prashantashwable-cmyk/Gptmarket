@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { createPackageDraftAction } from '@/app/actions/market';
 import { Card, PageHeader, StatusBadge } from '@/components/ui';
 import { ActionForm, SubmitButton } from '@/components/ui/form';

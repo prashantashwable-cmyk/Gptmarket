@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { billingAction, dataRequestAction, profileAction } from '@/app/actions/app';
 import { Split, enumOptions } from '@/components/common';
 import { ActionForm, Field, SelectField, SubmitButton, TextareaField } from '@/components/ui/form';

@@ -1,4 +1,6 @@
 import { LOCALES, type Locale } from '@/lib/enums';
+import { DEFAULT_LOCALE } from './config';
+import { lookup, makeT, type TFunction } from './translate';
 import { en } from './messages/en';
 import { hi } from './messages/hi';
 import { mr } from './messages/mr';
@@ -7,9 +9,8 @@ type Deep<T> = { [K in keyof T]: T[K] extends string ? string : Deep<T[K]> };
 /** Every locale must provide exactly the same keys as English (enforced by the compiler). */
 export type Messages = Deep<typeof en>;
 
-export const DEFAULT_LOCALE: Locale = 'en';
-export const LOCALE_COOKIE = 'aiec_locale';
-export const LOCALE_NAMES: Record<Locale, string> = { en: 'English', hi: 'हिन्दी', mr: 'मराठी' };
+export { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_NAMES } from './config';
+export type { TFunction, TParams } from './translate';
 
 const dictionaries: Record<Locale, Messages> = { en, hi, mr };
 
@@ -21,33 +22,22 @@ export function getMessages(locale: Locale): Messages {
   return dictionaries[locale] ?? dictionaries[DEFAULT_LOCALE];
 }
 
-export type TParams = Record<string, string | number | null | undefined>;
-export type TFunction = (key: string, params?: TParams) => string;
+/**
+ * Namespaces that browser-side components (and the helpers they import) translate, plus those used by server-action
+ * success messages, which ActionForm translates in the browser. Only these are sent to the browser; the rest stays on
+ * the server. tests/unit.test.ts fails if a client component uses a namespace that is not listed here.
+ */
+export const CLIENT_NAMESPACES = ['a', 'auth', 'common', 'e', 'enquiry', 'err', 'f', 'm', 'mk', 'nav', 'p', 'site', 'zone'] as const;
 
-function lookup(messages: unknown, key: string): string | undefined {
-  let node: unknown = messages;
-  for (const part of key.split('.')) {
-    if (node && typeof node === 'object' && part in (node as Record<string, unknown>)) {
-      node = (node as Record<string, unknown>)[part];
-    } else {
-      return undefined;
-    }
-  }
-  return typeof node === 'string' ? node : undefined;
+/** The active language's dictionary, reduced to what the browser needs. */
+export function getClientMessages(locale: Locale): Partial<Messages> {
+  const all = getMessages(locale) as unknown as Record<string, unknown>;
+  return Object.fromEntries(CLIENT_NAMESPACES.map((ns) => [ns, all[ns]])) as Partial<Messages>;
 }
 
-/** Translator with English fallback; unknown keys return the key so gaps are visible, never blank. */
+/** Server-side translator: the locale's dictionary with English fallback. */
 export function createT(locale: Locale): TFunction {
-  const messages = getMessages(locale);
-  return (key, params) => {
-    let text = lookup(messages, key) ?? lookup(en, key) ?? key;
-    if (params) {
-      for (const [name, value] of Object.entries(params)) {
-        text = text.replaceAll(`{${name}}`, value === null || value === undefined ? '' : String(value));
-      }
-    }
-    return text;
-  };
+  return makeT(getMessages(locale), en);
 }
 
 export function hasMessage(key: string): boolean {

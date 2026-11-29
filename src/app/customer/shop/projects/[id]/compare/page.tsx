@@ -1,5 +1,5 @@
 import { localized } from '@/lib/localized';
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { notFound } from 'next/navigation';
 import { CompatBadge, PriceOrRequest } from '@/components/market/views';
 import { EmptyState, PageHeader, Section } from '@/components/ui';

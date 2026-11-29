@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { notFound } from 'next/navigation';
 import { Download } from 'lucide-react';
 import { createAiecOrderAction, engineeringDecisionAction, issueVersionAction, pricingDecisionAction } from '@/app/actions/market';

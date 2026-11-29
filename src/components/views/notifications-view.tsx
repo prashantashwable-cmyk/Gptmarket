@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { markReadAction } from '@/app/actions/app';
 import { Pager } from '@/components/common';
 import { ActionForm, SubmitButton } from '@/components/ui/form';

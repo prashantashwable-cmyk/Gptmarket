@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { FilterBar, FilterText, Pager } from '@/components/common';
 import { Badge, EmptyState, PageHeader, Section, Table, Td, Th } from '@/components/ui';
 import { formatDate } from '@/lib/format';

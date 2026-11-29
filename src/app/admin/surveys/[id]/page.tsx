@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/app-link';
 import { addSurveyEvidenceAction, reviewSurveyAction, saveSurveyAction } from '@/app/actions/app';
 import { FileLink, Split } from '@/components/common';
 import { GeoFields } from '@/components/views/geo-fields';
