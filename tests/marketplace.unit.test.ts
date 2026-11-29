@@ -4,7 +4,7 @@ import { DEFAULT_COMPAT_PARAMS, compatParamsSchema, evaluateCompatibility, type 
 import { calculatePrice, priceChangePercent, pricingParamsSchema, quantityFor, type PricingParams } from '@/lib/pricing';
 import { toPaise } from '@/lib/commission';
 import { csvCell, toCsv } from '@/lib/csv';
-import { gstHeads } from '@/lib/gst';
+import { gstHeads, isValidGstin } from '@/lib/gst';
 
 const RULES: PricingParams = {
   installationBase: '40000', installationPerStop: '5000', transportDefault: '12000', transportByZone: { CHAKAN: '18000' },
@@ -199,5 +199,17 @@ describe('accounting CSV and GST heads', () => {
     expect(gstHeads('18.00', 'Maharashtra', 'Karnataka')).toEqual({ cgst: '0.00', sgst: '0.00', igst: '18.00' });
     expect(gstHeads('18.00', '', 'Maharashtra')).toBeNull();
     expect(gstHeads('18.00', 'Maharashtra', '')).toBeNull();
+  });
+});
+
+describe('GSTIN validation', () => {
+  it('accepts published sample GSTINs and rejects a wrong check character, state or shape', () => {
+    expect(isValidGstin('27AAPFU0939F1ZV')).toBe(true);
+    expect(isValidGstin('29AAGCB7383J1Z4')).toBe(true);
+    expect(isValidGstin('27aapfu0939f1zv')).toBe(true);
+    expect(isValidGstin('27AAPFU0939F1ZW')).toBe(false);
+    expect(isValidGstin('99AAPFU0939F1ZV')).toBe(false);
+    expect(isValidGstin('27AAPFU0939F1Z')).toBe(false);
+    expect(isValidGstin('')).toBe(false);
   });
 });

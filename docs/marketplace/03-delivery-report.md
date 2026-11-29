@@ -144,8 +144,17 @@ Tests: 117 / 117.
 - Customer GSTINs are not collected, so all sales invoices are B2C; stated on the screen.
 - Tests: 2 unit + 4 integration (128 total). Browser download of all four ledgers checked; anonymous request refused (added to `npm run probe`).
 
+## 3f. Release 7 — customer GSTIN and B2B invoices
+
+- Migration `0011_customer_gstin.sql`: customers may store a legal billing name, GSTIN (shape checked in the database) and billing address; AIEC invoices get `buyer_name`, `buyer_gstin`, `buyer_address`, copied at issue time and frozen by the existing invoice guard, so a later profile change never alters an issued invoice.
+- `isValidGstin` (`src/lib/gst.ts`): state code, PAN shape, "Z" and the mod-36 check character; checked against two published sample GSTINs. A GSTIN requires the registered name and address.
+- Customers maintain the details themselves on **Profile → GST billing details**; staff do not edit a buyer's tax identity (corrections go through the existing data-rights request).
+- The GSTIN appears on the invoice in the staff finance view and the customer's billing list; the sales export now has **Supply type (B2B / B2C)**, buyer GSTIN and billing address.
+- Shared form fix: error / success messages in two-column forms now span the full row instead of pushing the first field aside.
+- Tests: GSTIN unit test, 2 integration tests (131 total). Browser: invalid GSTIN rejected in Marathi / Hindi, valid one saved, GSTIN shown on a newly issued invoice.
+
 ## 4. Remaining limitations (honest list)
-1. **AIEC Contract chain**, supplier purchase orders, supplier RFQs and CSV accounting exports are built (above). Not built: direct push to accounting software (Tally / Zoho) and customer GSTIN capture for B2B invoices.
+1. **AIEC Contract chain**, supplier purchase orders, supplier RFQs and CSV accounting exports are built (above). Not built: direct push to accounting software (Tally / Zoho); GSTINs are format- and checksum-validated but not verified against the GST portal.
 2. **Razorpay** checkout (payment links / orders API) needs merchant keys; only the signed webhook is implemented.
 3. **Supplier RFQs** are manual: AIEC picks the suppliers to invite; there is no automatic reminder before the due date.
 4. **Licensed partner bidding for AIEC-contract projects** (brief section 9) uses the existing invitation/quotation flow only.

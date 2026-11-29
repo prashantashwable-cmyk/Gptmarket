@@ -58,7 +58,7 @@ export function AiecFinanceView({ ctx, t, locale, data }: { ctx: Ctx; t: TFuncti
                   <tr key={m.id}>
                     <Td>{m.seq}. {m.name}<span className="block text-xs text-slate-500">{t(`e.milestoneStatus.${m.status}`)}</span></Td>
                     <Td className="tabular-nums">{formatINR(m.amount_due, locale)}</Td>
-                    <Td>{inv ? <>{inv.invoice_number}<span className="block text-xs text-slate-500">{t('mk.aiec.taxSplit', { taxable: formatINR(inv.taxable_amount, locale), gst: formatINR(inv.gst_amount, locale) })} · {t('mk.aiec.due', { date: formatDate(inv.due_date, locale) })}</span></> : '—'}</Td>
+                    <Td>{inv ? <>{inv.invoice_number}<span className="block text-xs text-slate-500">{t('mk.aiec.taxSplit', { taxable: formatINR(inv.taxable_amount, locale), gst: formatINR(inv.gst_amount, locale) })} · {t('mk.aiec.due', { date: formatDate(inv.due_date, locale) })}</span>{inv.buyer_gstin && <span className="block text-xs text-slate-500">{t('mk.bill.gstinLine', { gstin: inv.buyer_gstin })}</span>}</> : '—'}</Td>
                     <Td>{inv ? <StatusBadge value={inv.status} label={t(`e.customerInvoiceStatus.${inv.status}`)} /> : '—'}</Td>
                     <Td>{canMoney && !inv && (
                       <ActionForm action={issueInvoiceAction} hideSuccess><input type="hidden" name="milestoneId" value={m.id} /><input type="hidden" name="dueDays" value="7" />

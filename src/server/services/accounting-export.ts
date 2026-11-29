@@ -16,7 +16,7 @@ export type ExportKind = (typeof EXPORT_KINDS)[number];
 export const exportSchema = z.object({ kind: zEnum(EXPORT_KINDS), from: zDate, to: zDate });
 
 const COLUMNS: Record<ExportKind, string[]> = {
-  SALES_INVOICES: ['invoiceNo', 'invoiceDate', 'status', 'customer', 'customerType', 'orderNo', 'projectNo', 'milestone', 'placeOfSupply',
+  SALES_INVOICES: ['invoiceNo', 'invoiceDate', 'status', 'supplyType', 'customer', 'buyerGstin', 'buyerAddress', 'customerType', 'orderNo', 'projectNo', 'milestone', 'placeOfSupply',
     'taxable', 'gstRate', 'cgst', 'sgst', 'igst', 'gstTotal', 'invoiceTotal', 'cancelReason'],
   RECEIPTS: ['date', 'entryType', 'invoiceNo', 'customer', 'orderNo', 'mode', 'reference', 'amount', 'note'],
   SUPPLIER_PAYMENTS: ['date', 'supplier', 'gstin', 'poNo', 'orderNo', 'reference', 'amount'],
@@ -41,7 +41,7 @@ export async function buildAccountingExport(ctx: Ctx, input: z.infer<typeof expo
     if (input.kind === 'SALES_INVOICES') {
       const state = await getSetting(tx, 'gst_registration_state');
       const list = await tx.query<Rec>(
-        `select i.invoice_number, i.issue_date, i.status, c.name as customer, c.customer_type, o.order_number, p.project_number, m.name as milestone,
+        `select i.invoice_number, i.issue_date, i.status, coalesce(i.buyer_name, c.name) as customer, i.buyer_gstin, i.buyer_address, c.customer_type, o.order_number, p.project_number, m.name as milestone,
                 z.state as place_of_supply, i.taxable_amount, i.gst_percent, i.gst_amount, i.total_amount, i.cancel_reason
            from customer_invoices i join customers c on c.id = i.customer_id join orders o on o.id = i.order_id
            left join projects p on p.id = i.project_id left join project_milestones m on m.id = i.milestone_id
@@ -49,7 +49,7 @@ export async function buildAccountingExport(ctx: Ctx, input: z.infer<typeof expo
           where i.issue_date between $1 and $2 order by i.issue_date, i.invoice_number`, range);
       rows = list.map((r) => {
         const heads = gstHeads(r.gst_amount, state, r.place_of_supply ?? '');
-        return [r.invoice_number, r.issue_date, t(`e.customerInvoiceStatus.${r.status}`), r.customer, r.customer_type ? t(`e.customerType.${r.customer_type}`) : '',
+        return [r.invoice_number, r.issue_date, t(`e.customerInvoiceStatus.${r.status}`), r.buyer_gstin ? 'B2B' : 'B2C', r.customer, r.buyer_gstin, r.buyer_address, r.customer_type ? t(`e.customerType.${r.customer_type}`) : '',
           r.order_number, r.project_number, r.milestone, r.place_of_supply, r.taxable_amount, r.gst_percent,
           heads?.cgst ?? '', heads?.sgst ?? '', heads?.igst ?? '', r.gst_amount, r.total_amount, r.cancel_reason];
       });

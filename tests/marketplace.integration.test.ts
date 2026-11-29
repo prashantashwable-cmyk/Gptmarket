@@ -15,6 +15,7 @@ import { submitCollection } from '@/server/services/money';
 import { generatePurchaseOrders, getOrderPurchaseOrders, getSupplierOrders, recordSupplierPayment, staffPoAction, supplierPoAction } from '@/server/services/supplier-orders';
 import { buildAccountingExport, getExportSetup } from '@/server/services/accounting-export';
 import { saveSetting } from '@/server/services/admin';
+import { updateBilling } from '@/server/services/customer';
 import { createT } from '@/i18n';
 import { createRfq, decideRfq, listMyRfqs, listRfqsAdmin, respondRfq } from '@/server/services/supplier-rfq';
 import { confirmOrder, getOrder, respondOrder } from '@/server/services/orders';
@@ -637,5 +638,45 @@ describe('accounting / GST exports', () => {
   it('writes headers in the reader language', async () => {
     const out = await buildAccountingExport(s.ops, { kind: 'RECEIPTS', from, to: today }, createT('mr'));
     expect(lines(out.csv)[0].startsWith('तारीख,नोंद,')).toBe(true);
+  });
+});
+
+describe('customer GSTIN and B2B invoices', () => {
+  let customer: Ctx; let milestoneId: string;
+  beforeAll(async () => {
+    const [row] = await sql<{ user_id: string; milestone: string }>(
+      `select c.user_id, m.id as milestone from orders o join customers c on c.id = o.customer_id join projects p on p.order_id = o.id
+         join project_milestones m on m.project_id = p.id
+        where o.execution_model = 'AIEC_CONTRACT' and not exists (select 1 from customer_invoices i where i.milestone_id = m.id and i.status <> 'CANCELLED')
+        order by m.seq limit 1`);
+    customer = await withSystem(async (tx) => (await loadCtx(tx, row.user_id))!);
+    milestoneId = row.milestone;
+  });
+
+  it('validates the GSTIN checksum and requires the registered name and address', async () => {
+    const bad = await updateBilling(customer, { gstin: '27AAPFU0939F1ZW', billingName: 'Shree Developers LLP', billingAddress: 'Wakad, Pune 411057' }).catch((e) => e);
+    expect(bad.code).toBe('VALIDATION'); expect(bad.fieldErrors.gstin).toBe('INVALID_GSTIN');
+    const noName = await updateBilling(customer, { gstin: '27AAPFU0939F1ZV' }).catch((e) => e);
+    expect(noName.fieldErrors).toEqual({ billingName: 'REQUIRED', billingAddress: 'REQUIRED' });
+    await updateBilling(customer, { gstin: '27aapfu 0939f1zv', billingName: 'Shree Developers LLP', billingAddress: 'Wakad, Pune 411057' });
+    const [c] = await sql<{ gstin: string }>('select gstin from customers where user_id = $1', [customer.userId]);
+    expect(c.gstin).toBe('27AAPFU0939F1ZV');
+    expect(await code(updateBilling(s.ops, { gstin: '27AAPFU0939F1ZV' }))).toBe('FORBIDDEN');
+  });
+
+  it('freezes the buyer details on the invoice at issue time', async () => {
+    const invoiceId = await issueCustomerInvoice(s.ops, { milestoneId, dueDays: 7 });
+    const buyer = async () => (await sql<{ buyer_name: string; buyer_gstin: string | null }>('select buyer_name, buyer_gstin from customer_invoices where id = $1', [invoiceId]))[0];
+    expect(await buyer()).toEqual({ buyer_name: 'Shree Developers LLP', buyer_gstin: '27AAPFU0939F1ZV' });
+    await updateBilling(customer, {}); // back to B2C for future invoices
+    expect((await buyer()).buyer_gstin).toBe('27AAPFU0939F1ZV');
+    expect(await code(withSystem((tx) => tx.exec('update customer_invoices set buyer_gstin = null where id = $1', [invoiceId])))).toBe('FORBIDDEN');
+    const out = await buildAccountingExport(s.ops, { kind: 'SALES_INVOICES', from: isoDateIST(new Date(Date.now() - 60 * 86400000)), to: isoDateIST() }, createT('en'));
+    const rows = out.csv.replace(/^﻿/, '').trim().split('\r\n');
+    const header = rows[0].split(',');
+    const b2b = rows.filter((l) => l.split(',')[header.indexOf('Buyer GSTIN')] === '27AAPFU0939F1ZV');
+    expect(b2b.length).toBe(1);
+    expect(b2b[0].split(',')[header.indexOf('Supply type')]).toBe('B2B');
+    expect(rows.slice(1).filter((l) => l.split(',')[header.indexOf('Supply type')] === 'B2C').length).toBeGreaterThan(0);
   });
 });

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AppError } from '@/lib/errors';
+import { isValidGstin } from '@/lib/gst';
 import { zEnum, zOptText, zText } from '@/lib/validation';
 import { CUSTOMER_TYPE } from '@/lib/enums';
 import { audit, notifyPermission } from '../audit';
@@ -78,6 +79,26 @@ export async function updateProfile(ctx: Ctx, input: z.infer<typeof profileSchem
     await tx.exec('update customers set name = $2, email = $3, customer_type = $4 where id = $1', [customerId, input.name, input.email ?? null, input.customerType]);
     await tx.exec('update users set full_name = $2, email = $3 where id = $1', [ctx.userId, input.name, input.email ?? null]);
     await audit(tx, ctx, 'customer.profile_update', 'customer', customerId, {});
+  });
+}
+
+export const billingSchema = z.object({ billingName: zOptText(200), gstin: zOptText(20), billingAddress: zOptText(500) });
+/**
+ * B2B billing details used on future AIEC invoices. A GSTIN needs the legal name and billing address
+ * as registered. Clearing the GSTIN makes future invoices B2C again; issued invoices never change.
+ */
+export async function updateBilling(ctx: Ctx, input: z.infer<typeof billingSchema>): Promise<void> {
+  const customerId = requireCustomer(ctx);
+  const gstin = input.gstin ? input.gstin.replace(/\s+/g, '').toUpperCase() : null;
+  const errors: Record<string, string> = {};
+  if (gstin && !isValidGstin(gstin)) errors.gstin = 'INVALID_GSTIN';
+  if (gstin && (!input.billingName || input.billingName.length < 2)) errors.billingName = 'REQUIRED';
+  if (gstin && (!input.billingAddress || input.billingAddress.length < 5)) errors.billingAddress = 'REQUIRED';
+  if (Object.keys(errors).length) throw new AppError('VALIDATION', undefined, errors);
+  await withCtx(ctx, async (tx) => {
+    await tx.exec('update customers set billing_name = $2, gstin = $3, billing_address = $4, billing_updated_at = now() where id = $1',
+      [customerId, gstin ? input.billingName : null, gstin, gstin ? input.billingAddress : null]);
+    await audit(tx, ctx, 'customer.billing_update', 'customer', customerId, { gstin });
   });
 }
 

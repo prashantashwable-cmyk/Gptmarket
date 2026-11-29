@@ -346,6 +346,9 @@ export async function resumeMyLeadAction(_p: ActionResult, fd: FormData): R {
 export async function profileAction(_p: ActionResult, fd: FormData): R {
   return runAction(customer.profileSchema, fd, (i, ctx) => customer.updateProfile(ctx, i));
 }
+export async function billingAction(_p: ActionResult, fd: FormData): R {
+  return runAction(customer.billingSchema, fd, async (i, ctx) => { await customer.updateBilling(ctx, i); return { message: 'mk.bill.saved' }; });
+}
 export async function dataRequestAction(_p: ActionResult, fd: FormData): R {
   return runAction(customer.dataRequestSchema, fd, async (i, ctx) => { await customer.submitDataRequest(ctx, i); return { message: 'm.requestRecorded' }; });
 }

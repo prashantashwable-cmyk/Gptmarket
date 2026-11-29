@@ -111,8 +111,10 @@ export async function issueCustomerInvoice(ctx: Ctx, input: z.infer<typeof invoi
     const today = isoDateIST();
     const due = new Date(`${today}T00:00:00Z`); due.setUTCDate(due.getUTCDate() + input.dueDays);
     const inv = await tx.one<{ id: string; invoice_number: string }>(
-      `insert into customer_invoices (order_id, project_id, milestone_id, customer_id, taxable_amount, gst_percent, gst_amount, total_amount, issue_date, due_date, issued_by)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id, invoice_number`,
+      `insert into customer_invoices (order_id, project_id, milestone_id, customer_id, taxable_amount, gst_percent, gst_amount, total_amount, issue_date, due_date, issued_by,
+                                      buyer_name, buyer_gstin, buyer_address)
+       select $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, coalesce(c.billing_name, c.name), c.gstin, c.billing_address from customers c where c.id = $4
+       returning id, invoice_number`,
       [m.order_id, m.project_id, m.id, m.customer_id, taxable, m.gst_percent, gst, m.amount_due, today, due.toISOString().slice(0, 10), ctx.userId]);
     await audit(tx, ctx, 'aiec.invoice_issue', 'customer_invoice', inv.id, { milestone: m.name, total: m.amount_due });
     await emitEvent(tx, ctx, 'CUSTOMER_INVOICE_ISSUED', `invoice:${m.id}`, { type: 'order', id: m.order_id }, { invoice: inv.invoice_number });

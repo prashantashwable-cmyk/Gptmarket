@@ -40,7 +40,7 @@ export default async function ShopProjectPage({ params }: { params: Promise<{ id
                   return (
                     <li key={inv.id} className="rounded-lg border border-slate-200 p-3 text-sm">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <span><span className="font-medium text-slate-900">{inv.milestone_name}</span><span className="block text-xs text-slate-600">{inv.invoice_number} · {t('mk.aiec.due', { date: formatDate(inv.due_date, locale) })}</span></span>
+                        <span><span className="font-medium text-slate-900">{inv.milestone_name}</span><span className="block text-xs text-slate-600">{inv.invoice_number} · {t('mk.aiec.due', { date: formatDate(inv.due_date, locale) })}{inv.buyer_gstin ? ` · ${t('mk.bill.gstinLine', { gstin: inv.buyer_gstin })}` : ''}</span></span>
                         <span className="text-right"><span className="block font-semibold tabular-nums">{formatINR(inv.total_amount, locale)}</span>
                           <StatusBadge value={inv.status} label={t(`e.customerInvoiceStatus.${inv.status}`)} /></span>
                       </div>

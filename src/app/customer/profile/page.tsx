@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { dataRequestAction, profileAction } from '@/app/actions/app';
+import { billingAction, dataRequestAction, profileAction } from '@/app/actions/app';
 import { Split, enumOptions } from '@/components/common';
 import { ActionForm, Field, SelectField, SubmitButton, TextareaField } from '@/components/ui/form';
 import { Badge, PageHeader, Section, Table, Td, Th } from '@/components/ui';
@@ -24,6 +24,14 @@ export default async function ProfilePage() {
               <Field name="email" type="email" label={t('f.email')} defaultValue={customer.email ?? ''} />
               <SelectField name="customerType" label={t('f.customerType')} options={enumOptions(t, 'customerType', CUSTOMER_TYPE)} defaultValue={customer.customer_type} />
               <div><SubmitButton>{t('common.save')}</SubmitButton></div>
+            </ActionForm>
+          </Section>
+          <Section title={t('mk.bill.title')} description={t('mk.bill.hint')}>
+            <ActionForm action={billingAction} resetOnSuccess={false} className="grid gap-4 sm:grid-cols-2">
+              <Field name="gstin" label={t('mk.bill.gstin')} hint={t('mk.bill.clearHint')} defaultValue={customer.gstin ?? ''} maxLength={20} autoCapitalize="characters" spellCheck={false} />
+              <Field name="billingName" label={t('mk.bill.name')} defaultValue={customer.billing_name ?? ''} maxLength={200} />
+              <TextareaField name="billingAddress" label={t('mk.bill.address')} defaultValue={customer.billing_address ?? ''} maxLength={500} rows={2} wrapperClassName="sm:col-span-2" />
+              <div><SubmitButton variant="secondary">{t('mk.bill.save')}</SubmitButton></div>
             </ActionForm>
           </Section>
           <Section title={t('p.profile.consents')} description={<Link href="/privacy" className="text-brand-700 hover:underline">{t('enquiry.readPrivacy')}</Link>}>
