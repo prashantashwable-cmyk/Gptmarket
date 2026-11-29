@@ -15,7 +15,7 @@ export function getPool(): Pool {
     if (!connectionString) throw new Error('DATABASE_URL is not set');
     const pool = new Pool({
       connectionString,
-      max: 10,
+      max: Math.max(1, Math.min(50, Number(process.env.DB_POOL_MAX ?? 10) || 10)), // small managed databases: keep this low (each connection is a server process)
       idleTimeoutMillis: 30_000, // drop idle connections before a managed database or proxy silently kills them
       connectionTimeoutMillis: 10_000,
       keepAlive: true,
@@ -113,6 +113,10 @@ async function attempt<T>(setup: ((client: PoolClient) => Promise<void>) | null,
   }
   let committing = false;
   let broken = false;
+  // A checked-out connection that dies between queries emits 'error' on the client itself (not on the pool);
+  // without a listener Node reports an uncaught exception. The failed query then surfaces as a connection error.
+  const onError = (error: Error) => { broken = true; console.error('[db] connection lost during a transaction:', error.message); };
+  client.on('error', onError);
   try {
     await client.query('begin');
     if (setup) await setup(client);
@@ -121,18 +125,19 @@ async function attempt<T>(setup: ((client: PoolClient) => Promise<void>) | null,
     await client.query('commit');
     return { ok: true, value };
   } catch (error) {
-    broken = isConnectionError(error);
+    broken = broken || isConnectionError(error);
     if (!broken) await client.query('rollback').catch(() => undefined);
     // A failure before COMMIT was sent leaves nothing committed, so the whole transaction can run again.
     // A connection failure during COMMIT is ambiguous and is never retried.
     return { ok: false, error, retryable: broken && !committing };
   } finally {
+    client.off('error', onError);
     client.release(broken ? true : undefined); // destroy a broken connection instead of returning it to the pool
   }
 }
 
 async function run<T>(setup: ((client: PoolClient) => Promise<void>) | null, fn: (tx: Tx) => Promise<T>): Promise<T> {
-  const delays = [250, 1000];
+  const delays = [250, 1000, 2500, 5000]; // about 9 s in total: rides through a managed database restart
   for (let i = 0; ; i++) {
     const result = await attempt(setup, fn);
     if (result.ok) return result.value;

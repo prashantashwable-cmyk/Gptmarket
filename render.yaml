@@ -32,3 +32,6 @@ services:
         value: "true"
       - key: TRUSTED_PROXY_HOPS
         value: "1"
+      # The free database has 256 MB of memory; each connection is a server process, so keep the pool small.
+      - key: DB_POOL_MAX
+        value: "3"
