@@ -24,6 +24,9 @@ export function getPool(): Pool {
     // An idle connection closed by the server (restart, maintenance, failover) is reported here; the pool discards it.
     // Without a listener Node treats it as an uncaught exception.
     pool.on('error', (error) => console.error('[db] idle connection closed:', error.message));
+    // JIT compilation is meant for long analytical queries. Row-level-security subqueries make the planner overestimate
+    // short queries, so PostgreSQL spent about 3 s compiling a 1 ms query (45 s on a small hosted CPU). Disable it per connection.
+    pool.on('connect', (client) => { client.query('set jit = off').catch((error: Error) => console.error('[db] could not disable JIT:', error.message)); });
     globalForPg.__aiecPool = pool;
   }
   return globalForPg.__aiecPool;
