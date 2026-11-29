@@ -68,6 +68,7 @@ export const market = {
     buildingAge: { NEW: 'New building', EXISTING: 'Existing building' },
   },
   err: {
+    RATE_LIMITED: "Too many requests from you in a short time. Please try again later, or call AIEC.",
     INVALID_GSTIN: "Enter a valid 15-character GSTIN.",
     EXPORT_RANGE_TOO_LONG: "The date range can be at most one year.",
     SUPPLIER_NOT_ELIGIBLE: "Only active, AIEC-approved suppliers can be invited.",

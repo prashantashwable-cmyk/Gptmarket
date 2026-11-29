@@ -151,6 +151,7 @@ To run the real application, use a Node.js host with PostgreSQL (see Deployment 
 8. Schedule `POST /api/jobs/housekeeping` (at least daily, with `Authorization: Bearer <APP_SECRET>`). It expires lapsed licences and raises the overdue and expiring-soon reminders. Also schedule database backups.
 9. Move document storage to object storage and add virus scanning for uploads.
 10. Run a security review and a load test.
+11. Run the app behind a reverse proxy that appends the client IP to `X-Forwarded-For` and set `TRUSTED_PROXY_HOPS` to the number of proxies; the public enquiry and sign-in IP limits depend on it. Schedule `/api/jobs/housekeeping` (it also prunes rate-limit records).
 
 ## Documentation
 

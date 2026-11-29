@@ -11,17 +11,17 @@ const OTP_MAX_ATTEMPTS = 5;
 const OTP_MAX_PER_WINDOW = 5;
 const SESSION_DAYS = 14;
 
-function secret(): string {
+export function appSecret(): string {
   const value = process.env.APP_SECRET;
   if (value && value.length >= 16) return value;
   if (isSandbox()) return 'sandbox-only-secret-not-for-production';
   throw new Error('APP_SECRET must be set (16+ characters)');
 }
 function hashOtp(phone: string, code: string): string {
-  return createHmac('sha256', secret()).update(`${phone}:${code}`).digest('hex');
+  return createHmac('sha256', appSecret()).update(`${phone}:${code}`).digest('hex');
 }
 export function hashToken(token: string): string {
-  return createHash('sha256').update(`${secret()}:${token}`).digest('hex');
+  return createHash('sha256').update(`${appSecret()}:${token}`).digest('hex');
 }
 
 /**

@@ -12,6 +12,7 @@ import { zBool, zEnum, zOptInt, zOptMoney, zOptText, zPhone, zText, zUuid, zInt 
 import { audit, getHolidays, getSetting, notifyPermission, notifyUsers, queueOutboundMessage } from '../audit';
 import { can, requirePerm, type Ctx } from '../ctx';
 import { withCtx, withSystem, type Rec, type Tx } from '../db';
+import { enforceRateLimit } from '../rate-limit';
 
 export const leadInputSchema = z.object({
   name: zText(120),
@@ -103,6 +104,9 @@ export async function createLead(actor: Ctx | null, input: LeadInput): Promise<{
   if (!input.consentPrivacy) fieldErrors.consentPrivacy = 'CONSENT_REQUIRED';
   if (Object.keys(fieldErrors).length) throw new AppError('VALIDATION', undefined, fieldErrors);
   const source = isStaff ? (input.source ?? 'PHONE') : isCustomer ? 'CUSTOMER_APP' : 'WEBSITE';
+  // Abuse protection: public enquiries per phone, customer-created leads per customer. Staff entry is not limited.
+  if (isCustomer) await enforceRateLimit('leadCustomer', actor!.customerId);
+  else if (!isStaff) await enforceRateLimit('leadPhone', input.phone);
 
   return withSystem(async (tx) => {
     const zone = await tx.maybeOne<{ id: string }>('select id from zones where id = $1', [input.zoneId]);

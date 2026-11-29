@@ -12,6 +12,18 @@ export async function clientMeta(): Promise<{ ip: string | null; userAgent: stri
   return { ip: h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null, userAgent: h.get('user-agent') };
 }
 
+/**
+ * Client IP for rate limiting. X-Forwarded-For can be forged by the client, so only the entry added by
+ * our own proxies is trusted: with TRUSTED_PROXY_HOPS = n (default 1) it is the n-th entry from the end.
+ * Without the header (direct connection, local development) no IP is returned and IP limits are skipped.
+ */
+export async function clientIp(): Promise<string | null> {
+  const h = await headers();
+  const hops = Math.max(1, Math.min(5, Number(process.env.TRUSTED_PROXY_HOPS ?? 1) || 1));
+  const chain = (h.get('x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  return chain.length >= hops ? chain[chain.length - hops] : null;
+}
+
 export async function setSessionCookie(token: string): Promise<void> {
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' && process.env.NEXT_PUBLIC_APP_URL?.startsWith('https') === true,

@@ -16,6 +16,7 @@ import { generatePurchaseOrders, getOrderPurchaseOrders, getSupplierOrders, reco
 import { buildAccountingExport, getExportSetup } from '@/server/services/accounting-export';
 import { saveSetting } from '@/server/services/admin';
 import { updateBilling } from '@/server/services/customer';
+import { enforceRateLimit, pruneRateLimits } from '@/server/rate-limit';
 import { createT } from '@/i18n';
 import { createRfq, decideRfq, listMyRfqs, listRfqsAdmin, respondRfq } from '@/server/services/supplier-rfq';
 import { confirmOrder, getOrder, respondOrder } from '@/server/services/orders';
@@ -678,5 +679,35 @@ describe('customer GSTIN and B2B invoices', () => {
     expect(b2b.length).toBe(1);
     expect(b2b[0].split(',')[header.indexOf('Supply type')]).toBe('B2B');
     expect(rows.slice(1).filter((l) => l.split(',')[header.indexOf('Supply type')] === 'B2C').length).toBeGreaterThan(0);
+  });
+});
+
+describe('rate limits on public entry points', () => {
+  it('allows five public enquiries per phone per day, then refuses without creating a lead', async () => {
+    const phone = '+919211100001';
+    for (let i = 0; i < 5; i++) await createLead(null, leadInput({ name: 'Limit Test', phone, projectName: `Limit ${i}`, zoneId: wakad }));
+    expect(await code(createLead(null, leadInput({ name: 'Limit Test', phone, projectName: 'Limit 6', zoneId: wakad })))).toBe('RATE_LIMITED');
+    const [n] = await sql<{ n: number }>(`select count(*)::int as n from leads l join customers c on c.id = l.customer_id where c.phone = $1`, [phone]);
+    expect(n.n).toBe(5);
+    // Another phone is unaffected; staff entry for the same phone is never limited.
+    await createLead(null, leadInput({ name: 'Other', phone: '+919211100002', projectName: 'Other', zoneId: wakad }));
+    await createLead(s.sales, leadInput({ name: 'Limit Test', phone, projectName: 'Phoned in', zoneId: wakad }));
+  });
+
+  it('limits leads a signed-in customer creates per day', async () => {
+    const customer = await newCustomer(); // one public enquiry, then nine more as the customer
+    for (let i = 0; i < 10; i++) await createLead(customer, leadInput({ name: 'x', phone: customer.phone!, projectName: `Own ${i}`, zoneId: wakad }));
+    expect(await code(createLead(customer, leadInput({ name: 'x', phone: customer.phone!, projectName: 'Own 11', zoneId: wakad })))).toBe('RATE_LIMITED');
+  });
+
+  it('stores only keyed hashes and serialises parallel requests', async () => {
+    const rows = await sql<{ key_hash: string }>(`select key_hash from rate_limit_hits where bucket = 'leadPhone'`);
+    expect(rows.every((r) => /^[0-9a-f]{64}$/.test(r.key_hash) && !r.key_hash.includes('9211100001'))).toBe(true);
+    const results = await Promise.all(Array.from({ length: 30 }, () => code(enforceRateLimit('otpIp', '203.0.113.7'))));
+    expect(results.filter((r) => r === 'NO_ERROR').length).toBe(20);
+    expect(results.filter((r) => r === 'RATE_LIMITED').length).toBe(10);
+    await withSystem((tx) => tx.exec(`update rate_limit_hits set created_at = now() - interval '3 days' where bucket = 'otpIp'`));
+    expect(await pruneRateLimits()).toBeGreaterThanOrEqual(20);
+    expect(await code(enforceRateLimit('otpIp', '203.0.113.7'))).toBe('NO_ERROR');
   });
 });

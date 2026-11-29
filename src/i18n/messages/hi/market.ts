@@ -72,6 +72,7 @@ export const market: Deep<typeof en> = {
     buildingAge: { NEW: 'नई इमारत', EXISTING: 'मौजूदा इमारत' },
   },
   err: {
+    RATE_LIMITED: "कम समय में बहुत अधिक अनुरोध हुए। कृपया बाद में पुनः प्रयास करें या AIEC को कॉल करें।",
     INVALID_GSTIN: "15 अक्षरों का मान्य GSTIN दर्ज करें।",
     EXPORT_RANGE_TOO_LONG: "तिथि सीमा अधिकतम एक वर्ष हो सकती है।",
     SUPPLIER_NOT_ELIGIBLE: "केवल सक्रिय, AIEC द्वारा स्वीकृत आपूर्तिकर्ताओं को ही आमंत्रित किया जा सकता है।",

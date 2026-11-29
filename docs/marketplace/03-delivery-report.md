@@ -153,6 +153,14 @@ Tests: 117 / 117.
 - Shared form fix: error / success messages in two-column forms now span the full row instead of pushing the first field aside.
 - Tests: GSTIN unit test, 2 integration tests (131 total). Browser: invalid GSTIN rejected in Marathi / Hindi, valid one saved, GSTIN shown on a newly issued invoice.
 
+## 3g. Release 8 — rate limits on public entry points
+
+- Migration `0012_rate_limits.sql` and `src/server/rate-limit.ts`: database-backed rolling-window limits. Keys are HMAC hashes (IP, phone or customer id), never raw values; an advisory lock serialises parallel requests; each hit is committed in its own transaction; housekeeping prunes rows older than two days.
+- Limits: public enquiry form 10 per hour per client IP; OTP requests 20 per hour per IP (in addition to the existing 5 per 15 minutes per phone); public enquiries 5 per day per phone; leads / lift-shop projects 10 per day per signed-in customer. Staff entry is never limited.
+- Client IP comes from `X-Forwarded-For` counted from the end by `TRUSTED_PROXY_HOPS` (default 1), because the client can forge the start of that header. With no header (direct connection) IP limits are skipped rather than lumping everyone together.
+- New error `RATE_LIMITED` in English, Hindi and Marathi.
+- Tests: 3 integration tests (134 total), including 30 parallel requests → exactly 20 accepted. Browser: the 11th enquiry from one IP is refused with the Hindi message and no lead is created.
+
 ## 4. Remaining limitations (honest list)
 1. **AIEC Contract chain**, supplier purchase orders, supplier RFQs and CSV accounting exports are built (above). Not built: direct push to accounting software (Tally / Zoho); GSTINs are format- and checksum-validated but not verified against the GST portal.
 2. **Razorpay** checkout (payment links / orders API) needs merchant keys; only the signed webhook is implemented.
@@ -160,7 +168,7 @@ Tests: 117 / 117.
 4. **Licensed partner bidding for AIEC-contract projects** (brief section 9) uses the existing invitation/quotation flow only.
 5. **Automation retry worker:** events are recorded with status, attempts and idempotency. Today every automated step runs inside its own database transaction and there is no outbound integration yet, so nothing can fail asynchronously; a retry worker is deliberately deferred until the first real outbound integration (SMS / WhatsApp / payment links) exists, to avoid a dummy component.
 6. **PDF is English-only.** The standard PDF fonts cannot draw ₹ or Devanagari, so it uses "Rs.". The on-screen quotation is trilingual. A Devanagari PDF needs an embedded Unicode font and a text-shaping engine.
-7. **Rate limiting** exists for OTP only (unchanged from baseline).
+7. **Rate limiting** covers the public enquiry form, OTP requests and customer lead creation; authenticated staff APIs are not limited.
 8. **Engineering defaults are a draft.** `DEFAULT_COMPAT_PARAMS` (68 kg/person, clearances, pit/overhead bands, 900 mm accessible door, 3.7 kW three-phase threshold) must be confirmed by AIEC's authorised engineer before activation.
 
 ## 5. Configuration required before production
