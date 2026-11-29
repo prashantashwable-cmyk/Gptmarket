@@ -81,10 +81,13 @@ Partner bidding: migration 0013, service `execution-bids.ts` (rounds on accepted
 price-free; award within no-loss budget binds `createAiecOrder` via `bindingAward`), screens on the admin quotation page and `/partner/bids`.
 Quotation PDF: trilingual via `assets/fonts/NotoSansDevanagari-*.ttf` (OFL) + `@pdf-lib/fontkit` (needs `regenerator-runtime`); `renderQuotationPdf(q, v, approvals, t, locale)`,
 `?lang=` on the PDF route. Keep `assets/fonts` in any deployment image. Tests now 139.
+Hosting: `Dockerfile` (migrations on start via `scripts/docker-start.sh`, optional `SEED_DEMO_IF_EMPTY` → `scripts/seed-if-empty.ts`, `/api/health`),
+`docker-compose.yml` (Postgres 16, app, Caddy `deploy/Caddyfile`, hourly housekeeping), guide `docs/deployment.md`. Build here with
+`docker build --network host --build-arg HTTPS_PROXY=$HTTPS_PROXY --secret id=extra_ca,src=/root/.ccr/ca-bundle.crt .` (start `dockerd` first).
 Next: Razorpay checkout (after merchant onboarding); automation retry worker only once a real outbound integration exists.
 
 Open items (need the owner, not code): see README "Before going live" and `docs/compliance-register.md`.
-Not built: real SMS / WhatsApp / lender / payment / e-sign / maps integrations, PostGIS, native mobile apps, object storage.
+Not built: real SMS / WhatsApp / lender / payment / e-sign / maps integrations, PostGIS, native mobile apps, object storage. Not deployed yet (stack ready).
 
 ## Git
 Repository `Gptmarket`, branch `ccr-65a1f96e-irtczp`. Commit and push after each verified stage. Do not put model names in commits or PR text.

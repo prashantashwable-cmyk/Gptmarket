@@ -40,6 +40,13 @@ for (const path of ['/admin', '/admin/leads', '/partner', '/partner/commissions'
   check(`anonymous ${path} renders no workspace content`, !/data-nav|Command centre|कमांड सेंटर|कमांड केंद्र/.test(body));
 }
 
+// Health endpoint: public, but reveals nothing beyond up / down
+{
+  const res = await get('/api/health');
+  const body = await res.text();
+  check('health endpoint answers without a session', res.status === 200 && body === '{"ok":true,"db":"up"}', `${res.status} ${body.slice(0, 80)}`);
+}
+
 // API without a session
 for (const [method, path] of [['GET', '/api/leads'], ['GET', '/api/commissions'], ['POST', '/api/orders'], ['GET', '/api/files/00000000-0000-4000-8000-000000000000'], ['GET', '/api/market/exports?kind=RECEIPTS&from=2026-01-01&to=2026-01-31']]) {
   const res = await get(path, { method, headers: { 'content-type': 'application/json' }, body: method === 'POST' ? '{}' : undefined });

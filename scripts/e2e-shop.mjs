@@ -1,7 +1,7 @@
 // End-to-end lift shop flow in a real browser (needs freshly seeded demo data and a running server).
 // Usage: node scripts/e2e-shop.mjs <outDir>
 import { chromium } from 'playwright';
-const base = 'http://localhost:3000';
+const base = process.env.BASE_URL ?? 'http://localhost:3000';
 const out = process.argv[2];
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });

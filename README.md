@@ -139,6 +139,10 @@ Marathi, with a notice that the application itself is not running.
 
 To run the real application, use a Node.js host with PostgreSQL (see Deployment above).
 
+### Hosting
+
+A tested Docker stack (app, PostgreSQL, Caddy HTTPS proxy, hourly housekeeping) is included: see [docs/deployment.md](docs/deployment.md).
+
 ### Before going live
 
 1. Set `AUTH_SANDBOX=false` and connect an SMS provider for one-time codes. Until then nobody can sign in outside the sandbox.

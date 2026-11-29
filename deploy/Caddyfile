@@ -1,0 +1,12 @@
+# Reverse proxy in front of the app. With a real domain in SITE_ADDRESS (e.g. lifts.example.in) Caddy obtains and
+# renews an HTTPS certificate automatically. It appends the client IP to X-Forwarded-For, which the app's rate
+# limits read (TRUSTED_PROXY_HOPS=1).
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+	reverse_proxy app:3000 {
+		health_uri /api/health
+	}
+	request_body {
+		max_size 15MB
+	}
+}

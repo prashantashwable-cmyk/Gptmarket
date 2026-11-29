@@ -177,6 +177,13 @@ Tests: 117 / 117.
 - `findingText` moved to `src/lib/finding-text.ts` so the screens and the PDF share it. vitest aliases `server-only` to a stub so server modules can be tested.
 - Tests: PDF renders in all three languages with only the embedded Devanagari font (139 total). Visual check of rendered pages in all three languages.
 
+## 3j. Release 11 — hosting-ready deployment
+
+- `Dockerfile` (Node 22, runs as `node`, health check), `scripts/docker-start.sh` (migrations on every start, idempotent; optional one-time demo seed that only runs in sandbox mode on an empty database), `GET /api/health` (DB reachability, no data), `docker-compose.yml` with PostgreSQL 16, Caddy reverse proxy with automatic HTTPS (`deploy/Caddyfile`) and an hourly housekeeping job, `deploy/.env.production.example`, guide `docs/deployment.md` (first start, demo vs real mode, backups and restore, updates, managed platforms).
+- `.gitignore` now ignores every `.env.*` file except the two examples, so production secrets cannot be committed.
+- Verified locally with Docker: image build, first boot on an empty database, restart without re-seeding, health through the proxy, browser smoke for all roles, offline e2e, shop e2e with PDF, security probe (now also checks `/api/health`), housekeeping accepted with the secret and refused (403) without.
+- Not done: creating the actual server, domain and database (needs the owner's hosting account and a cost decision).
+
 ## 4. Remaining limitations (honest list)
 1. **AIEC Contract chain**, supplier purchase orders, supplier RFQs and CSV accounting exports are built (above). Not built: direct push to accounting software (Tally / Zoho); GSTINs are format- and checksum-validated but not verified against the GST portal.
 2. **Razorpay** checkout (payment links / orders API) needs merchant keys; only the signed webhook is implemented.
