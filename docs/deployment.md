@@ -81,7 +81,17 @@ managed PostgreSQL 16:
   `X-Forwarded-For`); the public enquiry and sign-in rate limits depend on it.
 - Use the platform's health check on `/api/health`, and schedule an hourly `POST /api/jobs/housekeeping` with the header
   `Authorization: Bearer <APP_SECRET>`.
-- These platform setups have not been tested yet; the Docker Compose stack has.
+- These platform setups have not been tested yet, except Render (below); the Docker Compose stack has.
+
+### Render demo (tested 29 Nov 2026)
+
+`render.yaml` is a Blueprint for a **free demo** in Singapore: free PostgreSQL 16 (`gptmarket-demo-db`) and a free Docker web service
+(`gptmarket-demo`) with sandbox sign-in and labelled demo data; Render wires `DATABASE_URL` and generates `APP_SECRET`, so no secret is in
+the repository. Live at https://gptmarket-demo.onrender.com, auto-deploys on pushes to the branch. Verified: first boot created the schema
+(including the `aiec_app` role) and the demo data; browser smoke for all roles in Hindi and Marathi; security probe passes except the two
+expected demo differences (sandbox sign-in is on by design; a SQL-like cookie is refused with 403 by Render's edge firewall instead of the app's 401).
+Limits of the free tier: the service sleeps after about 15 idle minutes (first visit then takes about a minute), the free database expires
+after 30 days (29 Dec 2026), and there is no hourly housekeeping job (Render cron jobs are paid). Not for real customers.
 
 ## 7. Before real customers
 
