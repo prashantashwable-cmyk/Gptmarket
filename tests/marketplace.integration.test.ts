@@ -827,3 +827,26 @@ describe('lead-scoped notifications', () => {
     expect(await notified(s.ops.userId)).toBe(1);
   });
 });
+
+describe('database connection resilience', () => {
+  it('recovers when the server drops pooled connections, and never retries ordinary SQL errors', async () => {
+    const { Client } = await import('pg');
+    const { isConnectionError } = await import('@/server/db');
+    // Warm several pooled connections, then kill them from the server side (as a database restart would).
+    await Promise.all([1, 2, 3].map(() => withSystem((tx) => tx.query('select pg_sleep(0.05)'))));
+    const admin = new Client({ connectionString: TEST_DB });
+    await admin.connect();
+    const killed = await admin.query(`select count(pg_terminate_backend(pid))::int as n from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid() and backend_type = 'client backend'`);
+    await admin.end();
+    expect(killed.rows[0].n).toBeGreaterThan(0);
+    const [row] = await withSystem((tx) => tx.query<{ ok: number }>('select 1 as ok'));
+    expect(row.ok).toBe(1);
+    // An SQL error is not a connection error: the transaction runs exactly once.
+    let runs = 0;
+    await expect(withSystem(async (tx) => { runs++; await tx.query('select * from no_such_table'); })).rejects.toBeTruthy();
+    expect(runs).toBe(1);
+    expect(isConnectionError({ code: 'ECONNREFUSED' })).toBe(true);
+    expect(isConnectionError(new Error('Connection terminated unexpectedly'))).toBe(true);
+    expect(isConnectionError({ code: '42P01', message: 'relation does not exist' })).toBe(false);
+  });
+});

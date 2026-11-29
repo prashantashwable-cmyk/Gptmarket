@@ -13,11 +13,18 @@ export function getPool(): Pool {
   if (!globalForPg.__aiecPool) {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) throw new Error('DATABASE_URL is not set');
-    globalForPg.__aiecPool = new Pool({
+    const pool = new Pool({
       connectionString,
       max: 10,
+      idleTimeoutMillis: 30_000, // drop idle connections before a managed database or proxy silently kills them
+      connectionTimeoutMillis: 10_000,
+      keepAlive: true,
       ssl: /sslmode=require|supabase\.(co|com)/.test(connectionString) ? { rejectUnauthorized: false } : undefined,
     });
+    // An idle connection closed by the server (restart, maintenance, failover) is reported here; the pool discards it.
+    // Without a listener Node treats it as an uncaught exception.
+    pool.on('error', (error) => console.error('[db] idle connection closed:', error.message));
+    globalForPg.__aiecPool = pool;
   }
   return globalForPg.__aiecPool;
 }
@@ -90,19 +97,48 @@ function wrap(client: PoolClient): Tx {
   };
 }
 
-async function run<T>(setup: ((client: PoolClient) => Promise<void>) | null, fn: (tx: Tx) => Promise<T>): Promise<T> {
-  const client = await getPool().connect();
+const CONNECTION_ERRORS = new Set(['ECONNRESET', 'ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', 'EPIPE', 'EAI_AGAIN', '57P01', '57P02', '57P03', '08000', '08003', '08006', '08001']);
+/** True when the connection itself failed (server restarted or unreachable), as opposed to an error in the SQL. */
+export function isConnectionError(error: unknown): boolean {
+  const e = error as { code?: string; message?: string } | null;
+  return Boolean(e && ((e.code && CONNECTION_ERRORS.has(e.code)) || /Connection terminated|connection timeout|terminating connection|Client has encountered a connection error/i.test(e.message ?? '')));
+}
+
+async function attempt<T>(setup: ((client: PoolClient) => Promise<void>) | null, fn: (tx: Tx) => Promise<T>): Promise<{ ok: true; value: T } | { ok: false; error: unknown; retryable: boolean }> {
+  let client: PoolClient;
+  try {
+    client = await getPool().connect();
+  } catch (error) {
+    return { ok: false, error, retryable: isConnectionError(error) };
+  }
+  let committing = false;
+  let broken = false;
   try {
     await client.query('begin');
     if (setup) await setup(client);
-    const result = await fn(wrap(client));
+    const value = await fn(wrap(client));
+    committing = true;
     await client.query('commit');
-    return result;
+    return { ok: true, value };
   } catch (error) {
-    await client.query('rollback').catch(() => undefined);
-    throw mapPgError(error);
+    broken = isConnectionError(error);
+    if (!broken) await client.query('rollback').catch(() => undefined);
+    // A failure before COMMIT was sent leaves nothing committed, so the whole transaction can run again.
+    // A connection failure during COMMIT is ambiguous and is never retried.
+    return { ok: false, error, retryable: broken && !committing };
   } finally {
-    client.release();
+    client.release(broken ? true : undefined); // destroy a broken connection instead of returning it to the pool
+  }
+}
+
+async function run<T>(setup: ((client: PoolClient) => Promise<void>) | null, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  const delays = [250, 1000];
+  for (let i = 0; ; i++) {
+    const result = await attempt(setup, fn);
+    if (result.ok) return result.value;
+    if (!result.retryable || i >= delays.length) throw mapPgError(result.error);
+    console.error(`[db] connection failed, retrying (${i + 1}/${delays.length}):`, (result.error as Error)?.message);
+    await new Promise((resolve) => setTimeout(resolve, delays[i]));
   }
 }
 
