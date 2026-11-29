@@ -13,13 +13,9 @@ export function CompatBadge({ t, status }: { t: TFunction; status: string | null
 }
 
 /** Translated finding text. Codes are stable; parameters are numbers or enum codes. */
-export function findingText(t: TFunction, f: { code: string; params?: Record<string, string | number> }): string {
-  const p = { ...(f.params ?? {}) } as Record<string, string | number>;
-  if (typeof p.category === 'string') p.category = t(`e.componentCategory.${p.category}`);
-  if (typeof p.purpose === 'string') p.purpose = t(`e.liftPurpose.${p.purpose}`);
-  if (typeof p.field === 'string') p.field = t(`mk.spec.${p.field}`);
-  return t(`mk.finding.${f.code}`, p);
-}
+import { findingText } from '@/lib/finding-text';
+
+export { findingText };
 
 export function CompatPanel({ t, compat, compact = false }: { t: TFunction; compat: CompatResult | null; compact?: boolean }) {
   if (!compat) return <Alert tone="red">{t('mk.compat.notConfiguredHint')}</Alert>;

@@ -18,6 +18,8 @@ import { saveSetting } from '@/server/services/admin';
 import { updateBilling } from '@/server/services/customer';
 import { enforceRateLimit, pruneRateLimits } from '@/server/rate-limit';
 import { createBidRequest, decideBidRequest, listMyBids, respondBid } from '@/server/services/execution-bids';
+import { renderQuotationPdf } from '@/server/services/quotation-pdf';
+import { PDFDict, PDFDocument, PDFName } from 'pdf-lib';
 import { createT } from '@/i18n';
 import { createRfq, decideRfq, listMyRfqs, listRfqsAdmin, respondRfq } from '@/server/services/supplier-rfq';
 import { confirmOrder, getOrder, respondOrder } from '@/server/services/orders';
@@ -785,5 +787,28 @@ describe('licensed partner bidding for AIEC Contract execution', () => {
     expect(o).toEqual({ company_id: a.companyId, partner_payout_value: '125000.00' });
     const n = await sql<{ n: number }>(`select count(*)::int as n from notifications where type = 'EXECUTION_BID_DECIDED' and params->>'number' = (select bid_number from aiec_bid_requests where id = $1)`, [requestId]);
     expect(n[0].n).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('quotation PDF in three languages', () => {
+  it('renders the same quotation in English, Hindi and Marathi with an embedded Devanagari font', async () => {
+    const [row] = await sql<{ id: string }>(`select id from market_quotations where status = 'ACCEPTED' order by created_at limit 1`);
+    const { quotation, current, approvals } = await getMarketQuotation(s.ops, row.id);
+    const sizes: number[] = [];
+    for (const locale of ['en', 'hi', 'mr'] as const) {
+      const bytes = await renderQuotationPdf(quotation, current!, approvals, createT(locale), locale);
+      const doc = await PDFDocument.load(bytes);
+      expect(doc.getPageCount()).toBeGreaterThanOrEqual(1);
+      expect(doc.getTitle()).toBe(`${quotation.quotation_number} v${current!.version_no}`);
+      const fonts = doc.context.enumerateIndirectObjects()
+        .map(([, obj]) => (obj instanceof PDFDict ? obj.get(PDFName.of('BaseFont')) : undefined))
+        .filter(Boolean).map(String);
+      expect(fonts.length).toBeGreaterThan(0);
+      expect(fonts.every((f) => f.includes('NotoSansDevanagari'))).toBe(true); // subset Devanagari font, never Helvetica
+      sizes.push(bytes.length);
+    }
+    // Devanagari text needs more glyphs, so the Hindi / Marathi files differ from the English one.
+    expect(sizes[1]).not.toBe(sizes[0]);
+    expect(sizes[2]).not.toBe(sizes[0]);
   });
 });

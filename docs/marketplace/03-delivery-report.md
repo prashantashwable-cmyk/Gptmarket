@@ -170,13 +170,20 @@ Tests: 117 / 117.
 - Automation log entries are now shown with translated labels (`e.automationEvent`) instead of raw codes.
 - Tests: 4 integration tests (138 total). Browser: partner A bids → owner awards → order form locked to that partner and payout; partner sees "Awarded".
 
+## 3i. Release 10 — quotation PDF in English, Hindi and Marathi
+
+- `quotation-pdf.ts` now embeds **Noto Sans Devanagari** (SIL Open Font License 1.1, `assets/fonts/OFL.txt`) through `@pdf-lib/fontkit`, whose OpenType Indic shaper handles matra reordering, conjuncts and reph. One font covers Devanagari, Latin and **₹**, so the old "Rs." / Helvetica fallback is gone. Fonts are subset into each file.
+- The PDF follows the reader's language (`?lang=en|hi|mr` overrides; file name gets `-hi` / `-mr`). All labels come from the dictionaries (`mk.pdf.*` plus the on-screen quotation labels); owner-entered package title and exclusions use their Hindi / Marathi columns; supplier product names and owner milestone names are shown as entered. Footer carries "page X of Y".
+- `findingText` moved to `src/lib/finding-text.ts` so the screens and the PDF share it. vitest aliases `server-only` to a stub so server modules can be tested.
+- Tests: PDF renders in all three languages with only the embedded Devanagari font (139 total). Visual check of rendered pages in all three languages.
+
 ## 4. Remaining limitations (honest list)
 1. **AIEC Contract chain**, supplier purchase orders, supplier RFQs and CSV accounting exports are built (above). Not built: direct push to accounting software (Tally / Zoho); GSTINs are format- and checksum-validated but not verified against the GST portal.
 2. **Razorpay** checkout (payment links / orders API) needs merchant keys; only the signed webhook is implemented.
 3. **Supplier RFQs** are manual: AIEC picks the suppliers to invite; there is no automatic reminder before the due date.
 4. **Partner bidding** compares price and start time; partner quality (grade, performance) is shown to staff but is not scored automatically.
 5. **Automation retry worker:** events are recorded with status, attempts and idempotency. Today every automated step runs inside its own database transaction and there is no outbound integration yet, so nothing can fail asynchronously; a retry worker is deliberately deferred until the first real outbound integration (SMS / WhatsApp / payment links) exists, to avoid a dummy component.
-6. **PDF is English-only.** The standard PDF fonts cannot draw ₹ or Devanagari, so it uses "Rs.". The on-screen quotation is trilingual. A Devanagari PDF needs an embedded Unicode font and a text-shaping engine.
+6. **PDF text** follows the reader's language; supplier product names and payment-milestone names are printed as entered (English in the demo data).
 7. **Rate limiting** covers the public enquiry form, OTP requests and customer lead creation; authenticated staff APIs are not limited.
 8. **Engineering defaults are a draft.** `DEFAULT_COMPAT_PARAMS` (68 kg/person, clearances, pit/overhead bands, 900 mm accessible door, 3.7 kW three-phase threshold) must be confirmed by AIEC's authorised engineer before activation.
 
