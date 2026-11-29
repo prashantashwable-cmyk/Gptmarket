@@ -76,7 +76,9 @@ Accounting exports: `/admin/marketplace/accounting`, `GET /api/market/exports`, 
 `src/lib/gst.ts` (split only when setting `gst_registration_state` is set; `isValidGstin`). Customer GSTIN: migration 0011, Profile → GST billing details,
 buyer details frozen on the invoice at issue (B2B / B2C in the export).
 Rate limits: migration 0012, `src/server/rate-limit.ts` (`enforceRateLimit(bucket, key)`; HMAC-hashed keys; IP via `clientIp()` and `TRUSTED_PROXY_HOPS`),
-used in `createLead` and the public actions. Tests now 134.
+used in `createLead` and the public actions.
+Partner bidding: migration 0013, service `execution-bids.ts` (rounds on accepted AIEC quotations; partners see only `app.execution_bid_job()`,
+price-free; award within no-loss budget binds `createAiecOrder` via `bindingAward`), screens on the admin quotation page and `/partner/bids`. Tests now 138.
 Next: Razorpay checkout (after merchant onboarding); automation retry worker only once a real outbound integration exists.
 
 Open items (need the owner, not code): see README "Before going live" and `docs/compliance-register.md`.

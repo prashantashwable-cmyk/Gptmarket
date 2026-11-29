@@ -10,9 +10,12 @@ import { ActionForm, CheckboxField, Field, SelectField, SubmitButton, TextareaFi
 import { formatDate, formatDateTime, formatINR } from '@/lib/format';
 import { isUuid, load, pageCtx } from '@/server/page';
 import { getAiecOrderSetup } from '@/server/services/aiec-contract';
+import { getBidRounds } from '@/server/services/execution-bids';
+import { StaffBidRounds } from '@/components/market/execution-bids';
 import { getMarketQuotation } from '@/server/services/market-quotes';
 import { isoDateIST } from '@/lib/format';
 import { StatusBadge } from '@/components/ui';
+import { hasMessage } from '@/i18n';
 
 export default async function AdminMarketQuotation({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -21,6 +24,7 @@ export default async function AdminMarketQuotation({ params }: { params: Promise
   const { quotation: q, current: v, versions, approvals, costs, events } = await load(() => getMarketQuotation(ctx, id));
   if (!v) notFound();
   const setup = await load(() => getAiecOrderSetup(ctx, id));
+  const bidding = setup ? await load(() => getBidRounds(ctx, id)) : null;
   const canOrder = ctx.permissions.has('order.manage') && ctx.permissions.has('market.quote');
   const cost = costs.find((c) => c.version_id === v.id);
   const yellow = (v.snapshot.compat.findings as Array<{ code: string; level: string; params?: Record<string, string | number> }>).filter((f) => f.level === 'YELLOW');
@@ -50,6 +54,10 @@ export default async function AdminMarketQuotation({ params }: { params: Promise
               {v.discount_reason && <p className="mt-2 text-xs text-slate-600">{t('mk.adm.discountReason')}: {v.discount_reason}</p>}
             </Section>
           )}
+          {setup && bidding && (
+            <StaffBidRounds t={t} locale={locale} quotationId={id} rounds={bidding.rounds} partners={setup.partners} budget={setup.maxPayout}
+              canManage={canOrder} hasLiveOrder={Boolean(setup.live)} />
+          )}
           {setup && (
             <Section title={t('mk.aiec.orderTitle')} description={t('mk.aiec.orderHint')}>
               {setup.orders.map((o) => (
@@ -58,12 +66,25 @@ export default async function AdminMarketQuotation({ params }: { params: Promise
                   <StatusBadge value={o.status} label={t(`e.orderStatus.${o.status}`)} />
                 </p>
               ))}
-              {!setup.live && canOrder && (setup.partners.length === 0 ? <Alert tone="amber">{t('mk.aiec.noPartners')}</Alert> : (
+              {!setup.live && canOrder && setup.biddingOpen && <Alert tone="amber">{t('mk.bid.biddingOpenNote')}</Alert>}
+              {!setup.live && canOrder && !setup.biddingOpen && (setup.partners.length === 0 ? <Alert tone="amber">{t('mk.aiec.noPartners')}</Alert> : (
                 <ActionForm action={createAiecOrderAction} className="mt-2 space-y-2"><input type="hidden" name="quotationId" value={id} />
-                  <SelectField name="companyId" label={t('mk.aiec.partner')} required placeholder={t('common.select')}
-                    options={setup.partners.map((p) => ({ value: p.id, label: t('mk.aiec.partnerOption', { name: p.legal_name, active: p.active_projects, max: p.max_concurrent_projects }) }))} />
-                  <Field name="partnerPayoutValue" label={t('mk.aiec.partnerPayout')} inputMode="decimal" required hint={t('mk.aiec.maxPayout', { amount: formatINR(setup.maxPayout) })} />
-                  <TextareaField name="scopeNote" label={t('mk.aiec.scope')} rows={2} />
+                  {setup.award ? (
+                    <>
+                      <Alert tone="blue">{t('mk.bid.awardBinding', { number: setup.award.bidNumber, amount: formatINR(setup.award.amount, locale) })}</Alert>
+                      <input type="hidden" name="companyId" value={setup.award.companyId} />
+                      <input type="hidden" name="partnerPayoutValue" value={setup.award.amount} />
+                      <Field label={t('mk.aiec.partner')} value={setup.partners.find((p) => p.id === setup.award!.companyId)?.legal_name ?? '—'} readOnly disabled />
+                      <Field label={t('mk.aiec.partnerPayout')} value={formatINR(setup.award.amount, locale)} readOnly disabled />
+                    </>
+                  ) : (
+                    <>
+                      <SelectField name="companyId" label={t('mk.aiec.partner')} required placeholder={t('common.select')}
+                        options={setup.partners.map((p) => ({ value: p.id, label: t('mk.aiec.partnerOption', { name: p.legal_name, active: p.active_projects, max: p.max_concurrent_projects }) }))} />
+                      <Field name="partnerPayoutValue" label={t('mk.aiec.partnerPayout')} inputMode="decimal" required hint={t('mk.aiec.maxPayout', { amount: formatINR(setup.maxPayout) })} />
+                    </>
+                  )}
+                  <TextareaField name="scopeNote" label={t('mk.aiec.scope')} rows={2} defaultValue={setup.award?.scopeNote} />
                   <Field name="contractReference" label={t('f.contractReference')} required />
                   <Field name="contractAcceptedOn" type="date" label={t('f.contractAcceptedOn')} defaultValue={isoDateIST()} required />
                   <Field name="file" type="file" accept="application/pdf" label={t('f.contractDocument')} hint={t('f.fileHint')} />
@@ -115,7 +136,7 @@ export default async function AdminMarketQuotation({ params }: { params: Promise
             ))}</ul>
           </Section>
           <Section title={t('mk.adm.events')}>
-            <Timeline items={events.map((e, i) => ({ key: String(i), title: e.event_type, meta: `${formatDateTime(e.created_at, locale)}${e.actor ? ` · ${e.actor}` : ''}` }))} />
+            <Timeline items={events.map((e, i) => ({ key: String(i), title: hasMessage(`e.automationEvent.${e.event_type}`) ? t(`e.automationEvent.${e.event_type}`) : e.event_type, meta: `${formatDateTime(e.created_at, locale)}${e.actor ? ` · ${e.actor}` : ''}` }))} />
           </Section>
         </aside>
       </div>

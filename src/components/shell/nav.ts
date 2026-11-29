@@ -36,6 +36,7 @@ const PARTNER: NavItem[] = [
   { key: 'orders', href: '/partner/orders', icon: 'PackageCheck', anyOf: ['order.accept'], tab: true },
   { key: 'projects', href: '/partner/projects', icon: 'HardHat', anyOf: ['project.assign'], tab: true },
   { key: 'capacity', href: '/partner/capacity', icon: 'CalendarRange', anyOf: ['project.assign'] },
+  { key: 'executionBids', href: '/partner/bids', icon: 'Gavel', anyOf: ['quotation.submit'] },
   { key: 'performance', href: '/partner/performance', icon: 'Gauge', anyOf: ['quotation.submit'] },
   { key: 'team', href: '/partner/team', icon: 'Users', anyOf: ['team.manage'] },
   { key: 'partnerCollections', href: '/partner/collections', icon: 'Scale', anyOf: ['payment.evidence.submit'] },

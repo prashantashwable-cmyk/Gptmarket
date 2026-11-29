@@ -45,6 +45,7 @@ re-price, create a new version; old versions stay on record.
 - A supplier misbehaves: set it to **Suspended** with a reason. Its products disappear from carts at once, and open quotations containing them cannot be accepted until you issue a new version.
 
 ## AIEC Contract projects (customer pays AIEC)
+1. Optional: on the accepted quotation, use **Partner bidding** to invite eligible licensed partners to bid. Partners see only the job (no customer details or prices). Award the best bid within the no-loss budget shown to you; the order then uses that partner and amount automatically.
 1. When a customer accepts with **AIEC Contract**, open the quotation and use **Create order and invite partner**: pick a licensed partner and enter the partner payout. The system refuses a payout that would make you lose money on materials.
 2. The partner accepts; Operations confirms the order (same checklist as always). Milestones and partner payouts are created automatically.
 3. Finance issues an **invoice** for each milestone from the order page. The customer sees it and can submit their UTR.

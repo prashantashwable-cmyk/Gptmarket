@@ -18,7 +18,7 @@ export function notificationText(t: TFunction, locale: Locale, type: string, par
   }
   return t(`n.${type}`, p);
 }
-const CODE_GROUPS = ['projectStatus', 'orderStatus', 'referralStatus', 'ticketStatus', 'milestoneStatus', 'partnerStatus', 'verificationStatus', 'qcResult', 'disputeStatus', 'incidentStatus', 'severity', 'rfqStatus', 'rfqInviteStatus'];
+const CODE_GROUPS = ['projectStatus', 'orderStatus', 'referralStatus', 'ticketStatus', 'milestoneStatus', 'partnerStatus', 'verificationStatus', 'qcResult', 'disputeStatus', 'incidentStatus', 'severity', 'rfqStatus', 'rfqInviteStatus', 'bidRequestStatus', 'executionBidStatus'];
 /** Status codes inside notifications are shown through the same enum labels as the rest of the app. */
 function translateCode(t: TFunction, code: string): string {
   for (const key of [`n.code.${code}`, ...CODE_GROUPS.map((g) => `e.${g}.${code}`)]) {

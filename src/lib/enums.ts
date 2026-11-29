@@ -179,4 +179,6 @@ export const CUSTOMER_PAYMENT_MODE = ['BANK_TRANSFER', 'UPI', 'CHEQUE', 'DEMAND_
 export const PAYOUT_STATUS = ['PENDING', 'APPROVED', 'PAID', 'HELD'] as const;
 export const SUPPLIER_PO_STATUS = ['ISSUED', 'ACKNOWLEDGED', 'DISPATCHED', 'DELIVERED', 'CANCELLED'] as const;
 export const RFQ_STATUS = ['OPEN', 'AWARDED', 'CLOSED'] as const;
+export const BID_REQUEST_STATUS = ['OPEN', 'AWARDED', 'CLOSED'] as const;
+export const EXECUTION_BID_STATUS = ['INVITED', 'BID', 'DECLINED', 'AWARDED', 'NOT_AWARDED'] as const;
 export const RFQ_INVITE_STATUS = ['INVITED', 'QUOTED', 'DECLINED', 'AWARDED', 'NOT_AWARDED'] as const;

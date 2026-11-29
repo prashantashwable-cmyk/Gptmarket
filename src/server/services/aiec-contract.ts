@@ -15,6 +15,7 @@ import { withCtx, withSystem, type Rec, type Tx } from '../db';
 import { emitEvent } from './automation';
 import { saveFile } from './files';
 import { transitionLead } from './leads';
+import { bindingAward } from './execution-bids';
 import { assertPartnerFitForWork } from './partners';
 
 type Upload = { name: string; type: string; bytes: Buffer } | null;
@@ -58,6 +59,10 @@ export async function createAiecOrder(ctx: Ctx, input: z.infer<typeof aiecOrderS
     if (partner.category !== 'ELEVATOR_COMPANY') throw new AppError('PARTNER_NOT_ACTIVE');
     await assertPartnerFitForWork(tx, partner.id);
     if (!(await tx.maybeOne('select 1 from partner_service_areas where company_id = $1 and zone_id = $2', [partner.id, q.zone_id]))) throw new AppError('PARTNER_ZONE');
+    // Bidding: no direct engagement while a round is open; an award binds partner and payout.
+    if (await tx.maybeOne(`select 1 from aiec_bid_requests where quotation_id = $1 and status = 'OPEN'`, [q.id])) throw new AppError('BIDDING_OPEN');
+    const award = await bindingAward(tx, q.id);
+    if (award && (award.companyId !== partner.id || toPaise(award.amount) !== toPaise(input.partnerPayoutValue))) throw new AppError('BID_AWARD_MISMATCH');
     if (toPaise(input.partnerPayoutValue) > toPaise(q.selling_price) - toPaise(q.material_cost)) {
       throw new AppError('PAYOUT_EXCEEDS_BUDGET', undefined, { partnerPayoutValue: 'INVALID_AMOUNT' });
     }
@@ -346,6 +351,8 @@ export async function getAiecOrderSetup(ctx: Ctx, quotationId: string) {
       orders, live: orders.find((o) => !['PARTNER_DECLINED', 'CANCELLED'].includes(o.status)) ?? null,
       partners: await listEligiblePartners(tx, q.zone_id),
       maxPayout: fromPaise(toPaise(q.selling_price) - toPaise(q.material_cost)),
+      award: await bindingAward(tx, quotationId),
+      biddingOpen: Boolean(await tx.maybeOne(`select 1 from aiec_bid_requests where quotation_id = $1 and status = 'OPEN'`, [quotationId])),
     };
   });
 }

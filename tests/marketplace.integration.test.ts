@@ -17,6 +17,7 @@ import { buildAccountingExport, getExportSetup } from '@/server/services/account
 import { saveSetting } from '@/server/services/admin';
 import { updateBilling } from '@/server/services/customer';
 import { enforceRateLimit, pruneRateLimits } from '@/server/rate-limit';
+import { createBidRequest, decideBidRequest, listMyBids, respondBid } from '@/server/services/execution-bids';
 import { createT } from '@/i18n';
 import { createRfq, decideRfq, listMyRfqs, listRfqsAdmin, respondRfq } from '@/server/services/supplier-rfq';
 import { confirmOrder, getOrder, respondOrder } from '@/server/services/orders';
@@ -709,5 +710,80 @@ describe('rate limits on public entry points', () => {
     await withSystem((tx) => tx.exec(`update rate_limit_hits set created_at = now() - interval '3 days' where bucket = 'otpIp'`));
     expect(await pruneRateLimits()).toBeGreaterThanOrEqual(20);
     expect(await code(enforceRateLimit('otpIp', '203.0.113.7'))).toBe('NO_ERROR');
+  });
+});
+
+describe('licensed partner bidding for AIEC Contract execution', () => {
+  let quotationId: string; let requestId: string;
+  let a: { companyId: string; ctx: Ctx }; let b: { companyId: string; ctx: Ctx }; let far: { companyId: string; ctx: Ctx };
+  const byName = async (name: string) => {
+    const [r] = await sql<{ company_id: string; user_id: string }>(
+      `select c.id as company_id, ur.user_id from companies c join user_roles ur on ur.company_id = c.id and ur.role_code = 'PARTNER_ADMIN' where c.legal_name = $1`, [name]);
+    return { companyId: r.company_id, ctx: await withSystem(async (tx) => (await loadCtx(tx, r.user_id))!) };
+  };
+  const due = () => isoDateIST(new Date(Date.now() + 5 * 86400000));
+  const myBid = async (p: { ctx: Ctx }) => (await listMyBids(p.ctx)).find((x) => x.request_id === requestId)!;
+
+  beforeAll(async () => {
+    a = await byName('AIEC Execution Partner'); b = await byName('RFQ Installer'); far = await byName('Far Away Partner');
+    const customer = await newCustomer();
+    const leadId = await createShopProject(customer, project(), []);
+    await surveyLead(s, leadId, 5);
+    const cart = await startConfiguration(customer, { leadId, packageVersionId: await versionOf('BASIC') });
+    quotationId = (await requestQuotation(customer, { configId: cart, requestId: uuid() })).quotationId;
+    const v = (await getMarketQuotation(s.ops, quotationId)).current!;
+    await engineeringDecision(engineer, { versionId: v.id, decision: 'APPROVED', note: 'Survey checked', acknowledged: [] });
+    await respondQuotation(customer, { id: quotationId, decision: 'ACCEPT', executionModel: 'AIEC_CONTRACT', termsAccepted: true });
+  });
+
+  it('invites only eligible partners, one open round at a time, and blocks direct engagement meanwhile', async () => {
+    const base = { quotationId, scopeNote: 'Installation, testing and handover; partner obtains erection permission.', dueDate: due() };
+    expect(await code(createBidRequest(s.ops, { ...base, companyIds: [far.companyId] }))).toBe('PARTNER_NOT_ELIGIBLE');
+    expect(await code(createBidRequest(s.ops, { ...base, dueDate: '2020-01-01', companyIds: [a.companyId] }))).toBe('VALIDATION');
+    expect(await code(createBidRequest(a.ctx, { ...base, companyIds: [a.companyId] }))).toBe('FORBIDDEN');
+    requestId = await createBidRequest(s.ops, { ...base, companyIds: [a.companyId, b.companyId] });
+    expect(await code(createBidRequest(s.ops, { ...base, companyIds: [a.companyId] }))).toBe('BID_REQUEST_EXISTS');
+    expect(await code(createAiecOrder(s.ops, { quotationId, companyId: a.companyId, partnerPayoutValue: '100000', contractReference: 'X', contractAcceptedOn: isoDateIST(), approvalPathNote: 'x' }, null))).toBe('BIDDING_OPEN');
+  });
+
+  it('shows invited partners a price-free job summary and nothing to anyone else', async () => {
+    const mine = await myBid(a);
+    const job = JSON.stringify(mine.job);
+    expect(mine.job.spec.stops).toBe(5);
+    expect(mine.job.lines.length).toBeGreaterThan(5);
+    for (const secret of ['customerPrice', 'upgradeCharge', 'supplierId', 'Shop Customer', 'Test address', 'selling', 'material']) expect(job).not.toContain(secret);
+    expect(Object.keys(mine).some((k) => /price|cost|budget/.test(k))).toBe(false);
+    expect(await listMyBids(far.ctx)).toEqual([]);
+    expect(await withCtx(far.ctx, (tx) => tx.query('select id from aiec_bid_requests where id = $1', [requestId]))).toEqual([]);
+    const [row] = await withCtx(far.ctx, (tx) => tx.query<{ job: unknown }>('select app.execution_bid_job($1) as job', [requestId]));
+    expect(row.job).toBeNull();
+  });
+
+  it('lets each partner bid only on its own invitation and never award itself', async () => {
+    const va = await myBid(a); const vb = await myBid(b);
+    expect(await code(respondBid(a.ctx, { bidId: vb.id, decision: 'DECLINE' }))).toBe('NOT_FOUND');
+    expect(await code(respondBid(a.ctx, { bidId: va.id, decision: 'BID', amount: '120000' }))).toBe('VALIDATION');
+    await respondBid(a.ctx, { bidId: va.id, decision: 'BID', amount: '125000', startDays: 7 });
+    await respondBid(b.ctx, { bidId: vb.id, decision: 'BID', amount: '99999999', startDays: 3 });
+    expect(await code(withCtx(a.ctx, (tx) => tx.exec(`update aiec_execution_bids set status = 'AWARDED' where id = $1`, [va.id])))).toBe('FORBIDDEN');
+    const seen = await withCtx(a.ctx, (tx) => tx.query('select company_id from aiec_execution_bids where request_id = $1', [requestId]));
+    expect(seen.map((r) => r.company_id)).toEqual([a.companyId]);
+  });
+
+  it('awards within budget only, and the order must use the awarded partner and payout', async () => {
+    const vb = await myBid(b); const va = await myBid(a);
+    expect(await code(decideBidRequest(s.ops, { id: requestId, action: 'AWARD', bidId: vb.id, note: 'cheapest start' }))).toBe('PAYOUT_EXCEEDS_BUDGET');
+    expect(await code(decideBidRequest(a.ctx, { id: requestId, action: 'AWARD', bidId: va.id, note: 'x' }))).toBe('FORBIDDEN');
+    await decideBidRequest(s.ops, { id: requestId, action: 'AWARD', bidId: va.id, note: 'Within budget, starts in a week' });
+    expect((await myBid(a)).status).toBe('AWARDED');
+    expect((await myBid(b)).status).toBe('NOT_AWARDED');
+    const input = { quotationId, contractReference: 'AIEC-CTR-BID-1', contractAcceptedOn: isoDateIST(), approvalPathNote: 'Partner applies for erection permission.' };
+    expect(await code(createAiecOrder(s.ops, { ...input, companyId: b.companyId, partnerPayoutValue: '125000' }, null))).toBe('BID_AWARD_MISMATCH');
+    expect(await code(createAiecOrder(s.ops, { ...input, companyId: a.companyId, partnerPayoutValue: '120000' }, null))).toBe('BID_AWARD_MISMATCH');
+    const orderId = await createAiecOrder(s.ops, { ...input, companyId: a.companyId, partnerPayoutValue: '125000.00' }, null);
+    const [o] = await sql<{ company_id: string; partner_payout_value: string }>('select company_id, partner_payout_value::text from orders where id = $1', [orderId]);
+    expect(o).toEqual({ company_id: a.companyId, partner_payout_value: '125000.00' });
+    const n = await sql<{ n: number }>(`select count(*)::int as n from notifications where type = 'EXECUTION_BID_DECIDED' and params->>'number' = (select bid_number from aiec_bid_requests where id = $1)`, [requestId]);
+    expect(n[0].n).toBeGreaterThanOrEqual(2);
   });
 });

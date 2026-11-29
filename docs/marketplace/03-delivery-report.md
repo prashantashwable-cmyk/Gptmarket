@@ -161,11 +161,20 @@ Tests: 117 / 117.
 - New error `RATE_LIMITED` in English, Hindi and Marathi.
 - Tests: 3 integration tests (134 total), including 30 parallel requests → exactly 20 accepted. Browser: the 11th enquiry from one IP is refused with the Hindi message and no lead is created.
 
+## 3h. Release 9 — licensed partner bidding for AIEC Contract execution (brief section 9)
+
+- Migration `0013_execution_bids.sql`: `aiec_bid_requests` (one open round per quotation) and `aiec_execution_bids` (one row per invited partner); RLS so a partner reads only rounds it is invited to and only its own bid; trigger blocks a partner from awarding itself; security-definer `app.execution_bid_job()` gives invited partners a **price-free job summary** (package, lift specification, components without prices, zone and city) and nothing to anyone else. No customer name, address, selling price or AIEC cost reaches partners.
+- Service `execution-bids.ts`: staff (`order.manage` + `market.quote`) open a round for an accepted AIEC Contract quotation and invite only eligible partners (active, licensed, insured, serving the zone); partners bid a price and start time or decline until the due date; staff award one bid **within the no-loss budget** (selling price minus material cost, never shown to partners) after re-checking the partner is fit for work, or close the round. All invited partners are notified.
+- Order creation is bound to the award: while a round is open no order can be created (`BIDDING_OPEN`); after an award the order must use the awarded partner and payout (`BID_AWARD_MISMATCH`); the order form pre-fills and locks both, and pre-fills the scope. If the awarded partner later declines the order, the award stops binding and a new round can be run. Direct engagement without bidding remains possible.
+- Screens: bidding section on `/admin/marketplace/quotations/[id]`; partner page `/partner/bids` ("Execution bids"), all in English, Hindi and Marathi. Demo seed has one open round (partner B has bid, the demo partner A login still to answer).
+- Automation log entries are now shown with translated labels (`e.automationEvent`) instead of raw codes.
+- Tests: 4 integration tests (138 total). Browser: partner A bids → owner awards → order form locked to that partner and payout; partner sees "Awarded".
+
 ## 4. Remaining limitations (honest list)
 1. **AIEC Contract chain**, supplier purchase orders, supplier RFQs and CSV accounting exports are built (above). Not built: direct push to accounting software (Tally / Zoho); GSTINs are format- and checksum-validated but not verified against the GST portal.
 2. **Razorpay** checkout (payment links / orders API) needs merchant keys; only the signed webhook is implemented.
 3. **Supplier RFQs** are manual: AIEC picks the suppliers to invite; there is no automatic reminder before the due date.
-4. **Licensed partner bidding for AIEC-contract projects** (brief section 9) uses the existing invitation/quotation flow only.
+4. **Partner bidding** compares price and start time; partner quality (grade, performance) is shown to staff but is not scored automatically.
 5. **Automation retry worker:** events are recorded with status, attempts and idempotency. Today every automated step runs inside its own database transaction and there is no outbound integration yet, so nothing can fail asynchronously; a retry worker is deliberately deferred until the first real outbound integration (SMS / WhatsApp / payment links) exists, to avoid a dummy component.
 6. **PDF is English-only.** The standard PDF fonts cannot draw ₹ or Devanagari, so it uses "Rs.". The on-screen quotation is trilingual. A Devanagari PDF needs an embedded Unicode font and a text-shaping engine.
 7. **Rate limiting** covers the public enquiry form, OTP requests and customer lead creation; authenticated staff APIs are not limited.

@@ -26,6 +26,7 @@ import { engineeringDecision, getMarketQuotation, requestQuotation, respondQuota
 import { createAiecOrder, issueCustomerInvoice, recordCustomerPayment, verifyCustomerPayment } from '../src/server/services/aiec-contract';
 import { generatePurchaseOrders, getSupplierOrders, supplierPoAction } from '../src/server/services/supplier-orders';
 import { createRfq, listMyRfqs, respondRfq } from '../src/server/services/supplier-rfq';
+import { createBidRequest, listMyBids, respondBid } from '../src/server/services/execution-bids';
 
 export const DEMO_PDF = { name: 'demo-document.pdf', type: 'application/pdf', bytes: Buffer.from('%PDF-1.4\n% AIEC demo placeholder document\n%%EOF\n') };
 export const DEMO_PNG = {
@@ -281,6 +282,24 @@ export async function seedDemo(): Promise<void> {
   });
   const quoted = (await listMyRfqs(market.suppliers[1])).find((v) => v.rfq_id === rfqId)!;
   await respondRfq(market.suppliers[1], { inviteId: quoted.id, decision: 'QUOTE', unitPrice: '46500', deliveryDays: 21, validUntil: daysFromNow(30), note: 'Demo quote' });
+  // Partner bidding demo: a second AIEC Contract quotation, accepted, with an open bidding round; partner B has bid, A still to answer.
+  const bidLead = await createShopProject(customer1, {
+    projectName: 'Kulkarni Heights (demo)', address: 'Kulkarni Heights, Wakad, Pune', zoneId: wakad, buildingType: 'RESIDENTIAL_APARTMENT',
+    buildingAge: 'NEW', purpose: 'PASSENGER', persons: 6, ratedLoadKg: 408, speedMps: 1, floors: 6, stops: 6, usageFrequency: 'MEDIUM', accessibility: false,
+    shaftWidthMm: 1900, shaftDepthMm: 1800, pitDepthMm: 1500, overheadMm: 4500, powerSupply: 'THREE_PHASE', consentContact: true, consentPrivacy: true,
+  }, []);
+  await surveyLead(s, bidLead, 6);
+  const bidCart = await startConfiguration(customer1, { leadId: bidLead, packageVersionId: basic.id });
+  const bidQuote = (await requestQuotation(customer1, { configId: bidCart, requestId: '00000000-0000-4000-8000-000000000003' })).quotationId;
+  const bidVersion = (await getMarketQuotation(ops, bidQuote)).current!;
+  await engineeringDecision(market.engineer, { versionId: bidVersion.id, decision: 'APPROVED', note: 'Survey dimensions checked.', acknowledged: [] });
+  await respondQuotation(customer1, { id: bidQuote, decision: 'ACCEPT', executionModel: 'AIEC_CONTRACT', termsAccepted: true });
+  const round = await createBidRequest(ops, {
+    quotationId: bidQuote, dueDate: daysFromNow(5), companyIds: [a.companyId, b.companyId],
+    scopeNote: 'Installation, testing and commissioning of one passenger lift; erection permission and inspection liaison. Lift materials supplied by AIEC.',
+  });
+  const bBid = (await listMyBids(b.ctx)).find((x) => x.request_id === round)!;
+  await respondBid(b.ctx, { bidId: bBid.id, decision: 'BID', amount: '165000', startDays: 10, note: 'Demo bid' });
   await withSystem((tx) => tx.exec('update leads set is_demo = true'));
 
   await saveLender(s.finance, {

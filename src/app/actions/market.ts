@@ -13,6 +13,7 @@ import * as rules from '@/server/services/rules';
 import * as shop from '@/server/services/shop';
 import * as supplierOrders from '@/server/services/supplier-orders';
 import * as rfq from '@/server/services/supplier-rfq';
+import * as bids from '@/server/services/execution-bids';
 
 type R = Promise<ActionResult>;
 const idOnly = z.object({ id: zUuid });
@@ -192,4 +193,14 @@ export async function respondRfqAction(_p: ActionResult, fd: FormData): R {
 }
 export async function decideRfqAction(_p: ActionResult, fd: FormData): R {
   return runAction(rfq.rfqDecisionSchema, fd, async (i, ctx) => { await rfq.decideRfq(ctx, i); return { message: 'mk.rfq.decided' }; });
+}
+
+export async function createBidRequestAction(_p: ActionResult, fd: FormData): R {
+  return runAction(bids.bidRequestSchema, fd, async (i, ctx) => { await bids.createBidRequest(ctx, i); return { message: 'mk.bid.created' }; });
+}
+export async function respondBidAction(_p: ActionResult, fd: FormData): R {
+  return runAction(bids.bidResponseSchema, fd, async (i, ctx) => { await bids.respondBid(ctx, i); return { message: 'mk.bid.responded' }; });
+}
+export async function decideBidAction(_p: ActionResult, fd: FormData): R {
+  return runAction(bids.bidDecisionSchema, fd, async (i, ctx) => { await bids.decideBidRequest(ctx, i); return { message: 'mk.bid.decided' }; });
 }
